@@ -2,12 +2,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { MockComponent } from 'ng-mocks';
-import { instance, mock } from 'ts-mockito';
+import { anything, instance, mock, when } from 'ts-mockito';
 
 import { CostCenterFormComponent } from '../../components/cost-center-form/cost-center-form.component';
 import { OrganizationManagementFacade } from '../../facades/organization-management.facade';
 
 import { CostCenterCreatePageComponent } from './cost-center-create-page.component';
+import { CostCenterCsvImportComponent } from './cost-center-csv-import/cost-center-csv-import.component';
 
 describe('Cost Center Create Page Component', () => {
   let component: CostCenterCreatePageComponent;
@@ -18,10 +19,15 @@ describe('Cost Center Create Page Component', () => {
 
   beforeEach(async () => {
     organizationManagementFacade = mock(OrganizationManagementFacade);
+    when(organizationManagementFacade.addCostCenterFromCSV(anything())).thenReturn();
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule, TranslateModule.forRoot()],
-      declarations: [CostCenterCreatePageComponent, MockComponent(CostCenterFormComponent)],
+      declarations: [
+        CostCenterCreatePageComponent,
+        CostCenterCsvImportComponent,
+        MockComponent(CostCenterFormComponent),
+      ],
       providers: [{ provide: OrganizationManagementFacade, useFactory: () => instance(organizationManagementFacade) }],
     }).compileComponents();
   });

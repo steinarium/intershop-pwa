@@ -1,0 +1,74 @@
+<h1>{{ 'account.costcenter.import.csv.summary.title' | translate }}</h1>
+<p>{{ 'account.costcenter.import.csv.summary.info' | translate }}</p>
+
+<div class="loading-container" *ngIf="viewModel$ | async as viewModel">
+  <ng-container *ngIf="viewModel.importedCostCenters.length > 0; checkLoading">
+    <table class="table table-lg mobile-optimized" data-testing-id="costCenter-list">
+      <thead>
+        <tr>
+          <th data-testing-id="th-costCenter-id">{{ 'account.costcenter.list.header.no' | translate }}</th>
+          <th data-testing-id="th-costCenter-name">{{ 'account.costcenter.list.header.name' | translate }}</th>
+          <th data-testing-id="th-costCenter-manager">{{ 'account.costcenter.list.header.manager' | translate }}</th>
+          <th data-testing-id="th-costCenter-budget">
+            {{ 'account.costcenter.list.header.budgetspent' | translate }}
+          </th>
+          <th data-testing-id="th-costCenter-status">{{ 'account.costcenter.list.header.status' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let importedCostCenter of viewModel.importedCostCenters">
+          <td [attr.data-label]="'account.costcenter.list.header.no' | translate" class="text-nowrap">
+            {{ importedCostCenter.costCenter.costCenterId }}
+            <span *ngIf="!importedCostCenter.costCenter.active" class="input-help">
+              {{ 'account.costCenter.status.inactive' | translate }}
+            </span>
+          </td>
+          <td [attr.data-label]="'account.costcenter.list.header.name' | translate">
+            {{ importedCostCenter.costCenter.name }}
+          </td>
+          <td [attr.data-label]="'account.costcenter.list.header.manager' | translate" class="status-cell">
+            {{ importedCostCenter.costCenter.costCenterOwner?.login }}
+          </td>
+          <td [attr.data-label]="'account.costcenter.list.header.budgetspent' | translate" class="text-nowrap">
+            {{ importedCostCenter.costCenter.budget?.value }}
+            {{ importedCostCenter.costCenter.budget?.currency }}
+            ({{ importedCostCenter.costCenter.budgetPeriod }})
+          </td>
+          <td [attr.data-label]="'account.costcenter.list.header.status' | translate" class="status-cell">
+            <span [ngClass]="importedCostCenter.status === 'Created successfully' ? 'text-success' : 'text-error'">
+              {{ importedCostCenter.status }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div *ngIf="viewModel.totalCostCenters > 0" class="mb-3">
+      <div class="progress">
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [style.width.%]="viewModel.progressPercentage"
+          [attr.aria-valuenow]="viewModel.currentProgress"
+          [attr.aria-valuemin]="0"
+          [attr.aria-valuemax]="viewModel.totalCostCenters"
+        >
+          {{ viewModel.currentProgress }} / {{ viewModel.totalCostCenters }}
+          {{ 'account.costcenter.import.progress.label' | translate }} ({{ viewModel.progressPercentage }}%)
+        </div>
+      </div>
+    </div>
+    <a [routerLink]="['/account/organization/cost-centers']">
+      {{ 'account.costcenter.import.back.label' | translate }}
+    </a>
+  </ng-container>
+
+  <ng-template #checkLoading>
+    <ng-container *ngIf="!viewModel.loading; else emptyMessage">
+      <ish-loading />
+    </ng-container>
+  </ng-template>
+
+  <ng-template #emptyMessage>
+    {{ 'account.costcenter.import.csv.summary.empty' | translate }}
+  </ng-template>
+</div>

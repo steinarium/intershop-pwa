@@ -101,6 +101,7 @@
   "account.costcenter.budget.period.value.weekly": "hebdomadaire",
   "account.costcenter.budget.period.value.yearly": "annuel",
   "account.costcenter.create.button.label": "Créer un centre de coûts",
+  "account.costcenter.create.csv.button.label": "Create cost centers",
   "account.costcenter.create.heading": "Ajouter un centre de coûts",
   "account.costcenter.deactivate.button.label": "Désactiver",
   "account.costcenter.deactivate.button.title": "Désactiver",

@@ -29,12 +29,36 @@ export const loadCostCenterSuccess = createAction(
 
 export const addCostCenter = createAction('[CostCenters] Add Cost Center', payload<{ costCenter: CostCenterBase }>());
 
+export const addCostCentersFromCSV = createAction(
+  '[CostCenters] Add Cost Centers from CSV',
+  payload<{ costCenters: CostCenterBase[] }>()
+);
+
+export const addCostCentersFromCSVSuccess = createAction(
+  '[CostCenter API] Add CostCenters from CSV Success',
+  payload<{ importResults: { costCenter: CostCenterBase; status: string }[] }>()
+);
+
+export const addCostCentersFromCSVFail = createAction('[CostCenter API] Add CostCenters from CSV Fail', httpError());
+
+export const setUserImportTotal = createAction(
+  '[Users API] Set User Import Progress',
+  payload<{ totalCostCenters: number }>()
+);
+
 export const addCostCenterFail = createAction('[CostCenters API] Add Cost Center Fail', httpError());
 
 export const addCostCenterSuccess = createAction(
   '[CostCenters API] Add Cost Center Success',
   payload<{ costCenter: CostCenter }>()
 );
+
+export const addCostCenterFromCSVSingleResult = createAction(
+  '[CostCenter API] Add Single CostCenter from CSV Result',
+  payload<{ importResult: { costCenter: CostCenterBase; status: string } }>()
+);
+
+export const addCostCentersFromCSVComplete = createAction('[CostCenter API] Add CostCenters from CSV Complete');
 
 export const updateCostCenter = createAction(
   '[CostCenters] Update Cost Center',

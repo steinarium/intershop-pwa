@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store, select } from '@ngrx/store';
-import { from } from 'rxjs';
-import { concatMap, exhaustMap, map, mergeMap, switchMap } from 'rxjs/operators';
+import { from, of } from 'rxjs';
+import { catchError, concatMap, endWith, exhaustMap, map, mergeMap, switchMap } from 'rxjs/operators';
 
 import { displaySuccessMessage } from 'ish-core/store/core/messages/messages.actions';
 import { selectRouteParam } from 'ish-core/store/core/router';
@@ -17,7 +17,11 @@ import {
   addCostCenterBuyersFail,
   addCostCenterBuyersSuccess,
   addCostCenterFail,
+  addCostCenterFromCSVSingleResult,
   addCostCenterSuccess,
+  addCostCentersFromCSV,
+  addCostCentersFromCSVComplete,
+  addCostCentersFromCSVFail,
   deleteCostCenter,
   deleteCostCenterBuyer,
   deleteCostCenterBuyerFail,
@@ -30,6 +34,7 @@ import {
   loadCostCenters,
   loadCostCentersFail,
   loadCostCentersSuccess,
+  setUserImportTotal,
   updateCostCenter,
   updateCostCenterBuyer,
   updateCostCenterBuyerFail,
@@ -101,6 +106,54 @@ export class CostCentersEffects {
             )
           ),
           mapErrorToAction(addCostCenterFail)
+        )
+      )
+    )
+  );
+
+  addCostCenterFromCSV$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(addCostCentersFromCSV),
+      mapToPayload(),
+      concatMap(payload =>
+        this.navigateTo('../import').pipe(
+          switchMap(() => {
+            const costCenters = payload.costCenters;
+            const totalCostCenters = costCenters.length;
+
+            if (!costCenters?.length) {
+              return of(addCostCentersFromCSVComplete());
+            }
+
+            setUserImportTotal({ totalCostCenters });
+
+            return from(costCenters).pipe(
+              concatMap(costCenter =>
+                this.costCentersService.addCostCenter(costCenter).pipe(
+                  map(addedCostCenter =>
+                    addCostCenterFromCSVSingleResult({
+                      importResult: {
+                        costCenter: addedCostCenter,
+                        status: 'Created successfully',
+                      },
+                    })
+                  ),
+                  catchError(error =>
+                    of(
+                      addCostCenterFromCSVSingleResult({
+                        importResult: {
+                          costCenter,
+                          status: error?.errors?.[0]?.message ?? 'Error: Unknown',
+                        },
+                      })
+                    )
+                  )
+                )
+              ),
+              endWith(addCostCentersFromCSVComplete()),
+              catchError(error => of(addCostCentersFromCSVFail({ error })))
+            );
+          })
         )
       )
     )
