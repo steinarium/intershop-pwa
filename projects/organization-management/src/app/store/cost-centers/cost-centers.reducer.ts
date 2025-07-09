@@ -11,10 +11,10 @@ import {
   addCostCenterBuyersFail,
   addCostCenterBuyersSuccess,
   addCostCenterFail,
+  addCostCenterFromCSVSingleResult,
   addCostCenterSuccess,
   addCostCentersFromCSV,
-  addCostCentersFromCSVFail,
-  addCostCentersFromCSVSuccess,
+  addCostCentersFromCSVComplete,
   deleteCostCenter,
   deleteCostCenterBuyer,
   deleteCostCenterBuyerFail,
@@ -108,6 +108,28 @@ export const costCentersReducer = createReducer(
       ...costCentersAdapter.addOne(costCenter, state),
     };
   }),
+  on(
+    addCostCentersFromCSV,
+    (state): CostCentersState => ({
+      ...state,
+      loading: true,
+      importResults: [] as { costCenter: CostCenterBase; status: string }[],
+    })
+  ),
+  on(
+    addCostCenterFromCSVSingleResult,
+    (state, action): CostCentersState => ({
+      ...state,
+      importResults: [...state.importResults, action.payload.importResult],
+    })
+  ),
+  on(
+    addCostCentersFromCSVComplete,
+    (state): CostCentersState => ({
+      ...state,
+      loading: false,
+    })
+  ),
   on(updateCostCenterSuccess, (state, action) => {
     const { costCenter } = action.payload;
 
@@ -129,31 +151,31 @@ export const costCentersReducer = createReducer(
       ...costCentersAdapter.upsertOne(costCenter, state),
     };
   }),
-  on(
-    addCostCentersFromCSV,
-    (state): CostCentersState => ({
-      ...state,
-      loading: true,
-      error: undefined,
-      importResults: [],
-    })
-  ),
-  on(
-    addCostCentersFromCSVSuccess,
-    (state, action): CostCentersState => ({
-      ...state,
-      loading: false,
-      importResults: action.payload.importResults,
-    })
-  ),
-  on(
-    addCostCentersFromCSVFail,
-    (state, action): CostCentersState => ({
-      ...state,
-      loading: false,
-      error: action.payload.error,
-    })
-  ),
+  // on(
+  //   addCostCentersFromCSV,
+  //   (state): CostCentersState => ({
+  //     ...state,
+  //     loading: true,
+  //     error: undefined,
+  //     importResults: [],
+  //   })
+  // ),
+  // on(
+  //   addCostCentersFromCSVSuccess,
+  //   (state, action): CostCentersState => ({
+  //     ...state,
+  //     loading: false,
+  //     importResults: action.payload.importResults,
+  //   })
+  // ),
+  // on(
+  //   addCostCentersFromCSVFail,
+  //   (state, action): CostCentersState => ({
+  //     ...state,
+  //     loading: false,
+  //     error: action.payload.error,
+  //   })
+  // ),
   on(updateCostCenterBuyerSuccess, (state, action) => {
     const { costCenter } = action.payload;
 

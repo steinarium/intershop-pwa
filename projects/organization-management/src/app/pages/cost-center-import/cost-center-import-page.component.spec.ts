@@ -50,6 +50,7 @@ describe('Cost Center Import Page Component', () => {
         {
           provide: OrganizationManagementFacade,
           useValue: {
+            costCentersLoading$: of(false),
             importedCostCenters$: of(costCenterImportTestData),
           },
         },
@@ -72,7 +73,7 @@ describe('Cost Center Import Page Component', () => {
   it('should display imported cost centers when data is available', () => {
     fixture.detectChanges();
 
-    const rows = fixture.nativeElement.querySelectorAll('tr.cdk-row');
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(2);
 
     const firstRow = rows[0];

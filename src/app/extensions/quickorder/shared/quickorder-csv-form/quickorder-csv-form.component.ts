@@ -5,7 +5,6 @@ import { ShoppingFacade } from 'ish-core/facades/shopping.facade';
 import { CsvImportHelper } from 'ish-core/models/csv-import/csv-import.helper';
 import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
 import { SkuQuantityType } from 'ish-core/models/product/product.model';
-import { CsvImportComponent } from 'ish-shared/components/csv-import/csv-import.component';
 
 @Component({
   selector: 'ish-quickorder-csv-form',
@@ -22,8 +21,6 @@ export class QuickorderCsvFormComponent implements OnInit {
   quickOrderHeaders: string[] = ['Product ID', 'Quantity'];
 
   status: 'Default' | 'InvalidFormat' | 'InvalidHeader' | 'ValidFormat' = 'Default';
-
-  csvImportComponent: CsvImportComponent;
 
   constructor(
     private shoppingFacade: ShoppingFacade,

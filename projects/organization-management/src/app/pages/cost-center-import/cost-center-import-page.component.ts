@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, combineLatest, map } from 'rxjs';
 
 import { CostCenterImportResult } from 'ish-core/models/cost-center/cost-center.model';
 
@@ -19,9 +19,10 @@ type CostCenterColumnsType =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CostCenterImportPageComponent implements OnInit {
-  importResults$: Observable<CostCenterImportResult[]>;
-  loading$: Observable<boolean>;
-  importedCostCenters: CostCenterImportResult[] = [];
+  viewModel$: Observable<{
+    loading: boolean;
+    importedCostCenters: CostCenterImportResult[];
+  }>;
 
   columnsToDisplay: CostCenterColumnsType[] = [
     'costCenterId',
@@ -30,10 +31,18 @@ export class CostCenterImportPageComponent implements OnInit {
     'costCenterBudget',
     'status',
   ];
+
   constructor(private organizationManagementFacade: OrganizationManagementFacade) {}
 
   ngOnInit(): void {
-    this.loading$ = this.organizationManagementFacade.costCentersLoading$;
-    this.importResults$ = this.organizationManagementFacade.importedCostCenters$;
+    this.viewModel$ = combineLatest([
+      this.organizationManagementFacade.costCentersLoading$,
+      this.organizationManagementFacade.importedCostCenters$,
+    ]).pipe(
+      map(([loading, importedCostCenters]) => ({
+        loading,
+        importedCostCenters,
+      }))
+    );
   }
 }

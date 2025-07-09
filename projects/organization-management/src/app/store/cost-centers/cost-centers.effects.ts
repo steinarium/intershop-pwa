@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store, select } from '@ngrx/store';
-import { forkJoin, from, of } from 'rxjs';
-import { catchError, concatMap, exhaustMap, map, mergeMap, switchMap } from 'rxjs/operators';
+import { from, of } from 'rxjs';
+import { catchError, concatMap, endWith, exhaustMap, map, mergeMap, switchMap } from 'rxjs/operators';
 
 import { displaySuccessMessage } from 'ish-core/store/core/messages/messages.actions';
 import { selectRouteParam } from 'ish-core/store/core/router';
@@ -17,10 +17,11 @@ import {
   addCostCenterBuyersFail,
   addCostCenterBuyersSuccess,
   addCostCenterFail,
+  addCostCenterFromCSVSingleResult,
   addCostCenterSuccess,
   addCostCentersFromCSV,
+  addCostCentersFromCSVComplete,
   addCostCentersFromCSVFail,
-  addCostCentersFromCSVSuccess,
   deleteCostCenter,
   deleteCostCenterBuyer,
   deleteCostCenterBuyerFail,
@@ -115,26 +116,33 @@ export class CostCentersEffects {
           switchMap(() => {
             const costCenters = payload.costCenters;
             if (!costCenters?.length) {
-              return of(addCostCentersFromCSVSuccess({ importResults: [] }));
+              return of(addCostCentersFromCSVComplete());
             }
 
-            const costCenterObservables = costCenters.map(costCenter =>
-              this.costCentersService.addCostCenter(costCenter).pipe(
-                map(addedCostCenter => ({
-                  costCenter: addedCostCenter,
-                  status: 'Created successfully',
-                })),
-                catchError(error =>
-                  of({
-                    costCenter,
-                    status: error?.errors?.[0]?.message ?? 'Error: Unknown',
-                  })
+            return from(costCenters).pipe(
+              concatMap(costCenter =>
+                this.costCentersService.addCostCenter(costCenter).pipe(
+                  map(addedCostCenter =>
+                    addCostCenterFromCSVSingleResult({
+                      importResult: {
+                        costCenter: addedCostCenter,
+                        status: 'Created successfully',
+                      },
+                    })
+                  ),
+                  catchError(error =>
+                    of(
+                      addCostCenterFromCSVSingleResult({
+                        importResult: {
+                          costCenter,
+                          status: error?.errors?.[0]?.message ?? 'Error: Unknown',
+                        },
+                      })
+                    )
+                  )
                 )
-              )
-            );
-
-            return forkJoin(costCenterObservables).pipe(
-              map(results => addCostCentersFromCSVSuccess({ importResults: results })),
+              ),
+              endWith(addCostCentersFromCSVComplete()),
               catchError(error => of(addCostCentersFromCSVFail({ error })))
             );
           })

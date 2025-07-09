@@ -99,7 +99,6 @@ import { ModalDialogComponent } from './components/common/modal-dialog/modal-dia
 import { PagingComponent } from './components/common/paging/paging.component';
 import { SkipContentLinkComponent } from './components/common/skip-content-link/skip-content-link.component';
 import { SuccessMessageComponent } from './components/common/success-message/success-message.component';
-import { CsvImportComponent } from './components/csv-import/csv-import.component';
 import { FilterCheckboxComponent } from './components/filter/filter-checkbox/filter-checkbox.component';
 import { FilterCollapsibleComponent } from './components/filter/filter-collapsible/filter-collapsible.component';
 import { FilterDropdownComponent } from './components/filter/filter-dropdown/filter-dropdown.component';
@@ -278,7 +277,6 @@ const exportedComponents = [
   ContentPageletComponent,
   ContentDesignViewWrapperComponent,
   ContentViewcontextComponent,
-  CsvImportComponent,
   ErrorMessageComponent,
   FilterNavigationComponent,
   IdentityProviderLoginComponent,

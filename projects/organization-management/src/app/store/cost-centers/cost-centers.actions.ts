@@ -45,6 +45,13 @@ export const addCostCenterSuccess = createAction(
   payload<{ costCenter: CostCenter }>()
 );
 
+export const addCostCenterFromCSVSingleResult = createAction(
+  '[CostCenter API] Add Single CostCenter from CSV Result',
+  payload<{ importResult: { costCenter: CostCenterBase; status: string } }>()
+);
+
+export const addCostCentersFromCSVComplete = createAction('[CostCenter API] Add CostCenters from CSV Complete');
+
 export const updateCostCenter = createAction(
   '[CostCenters] Update Cost Center',
   payload<{ costCenter: CostCenterBase }>()
