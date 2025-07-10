@@ -151,31 +151,6 @@ export const costCentersReducer = createReducer(
       ...costCentersAdapter.upsertOne(costCenter, state),
     };
   }),
-  // on(
-  //   addCostCentersFromCSV,
-  //   (state): CostCentersState => ({
-  //     ...state,
-  //     loading: true,
-  //     error: undefined,
-  //     importResults: [],
-  //   })
-  // ),
-  // on(
-  //   addCostCentersFromCSVSuccess,
-  //   (state, action): CostCentersState => ({
-  //     ...state,
-  //     loading: false,
-  //     importResults: action.payload.importResults,
-  //   })
-  // ),
-  // on(
-  //   addCostCentersFromCSVFail,
-  //   (state, action): CostCentersState => ({
-  //     ...state,
-  //     loading: false,
-  //     error: action.payload.error,
-  //   })
-  // ),
   on(updateCostCenterBuyerSuccess, (state, action) => {
     const { costCenter } = action.payload;
 
