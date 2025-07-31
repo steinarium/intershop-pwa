@@ -35,12 +35,15 @@ import {
 } from '../store/cost-centers';
 import {
   addUser,
+  addUsersFromCsv,
   deleteUser,
   getCostCenterManagers,
   getRole,
   getRoles,
   getSelectedUser,
   getSystemUserRoles,
+  getTotalUsersToImport,
+  getUserImportResults,
   getUsers,
   getUsersError,
   getUsersLoading,
@@ -72,6 +75,8 @@ export class OrganizationManagementFacade {
   importedCostCenters$: Observable<{ costCenter: CostCenterBase; status: string }[]> = this.store.pipe(
     select(getCostCenterImportResults)
   );
+  importedUsers$: Observable<{ user: B2bUser; status: string }[]> = this.store.pipe(select(getUserImportResults));
+  totalUsersToImport$ = this.store.pipe(select(getTotalUsersToImport));
 
   /**
    * user methods
@@ -89,6 +94,14 @@ export class OrganizationManagementFacade {
     this.store.dispatch(
       addUser({
         user,
+      })
+    );
+  }
+
+  addUsersFromCsv(users: B2bUser[]) {
+    this.store.dispatch(
+      addUsersFromCsv({
+        users,
       })
     );
   }

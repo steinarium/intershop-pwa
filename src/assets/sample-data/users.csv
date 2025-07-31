@@ -1,0 +1,8 @@
+title,firstName,lastName,e-mail,Phone,userStatus,APP_B2B_BUYER,APP_B2B_ACCOUNT_OWNER,APP_B2B_APPROVER,APP_B2B_COSTCENTER_OWNER,APP_B2B_COSTOBJECT_MANAGER,budgetCurrency,budgetValue,budgetPeriod,orderSpentLimitCurrency,orderSpentLimitCurrencyValue
+Mr.,Max,Mustermann,max.mustermann@testmail.com,01701234567,True,True,True,True,True,True,USD,10000,weekly,USD,500
+Mr.,John,Doe,john.doe@example.com,0123456789,False,True,False,True,False,True,EUR,5000,monthly,EUR,250
+Dr.,Alice,Schmidt,alice.schmidt@testmail.com,01711234567,True,True,False,True,False,False,USD,7000,monthly,USD,350
+Mr.,Liam,Müller,liam.mueller@testmail.com,01725556677,True,False,True,True,True,False,EUR,8000,weekly,EUR,400
+Ms.,Nora,Becker,nora.becker@testmail.com,01632221110,False,True,True,False,False,True,USD,6000,monthly,USD,300
+Dr.,David,Klein,david.klein@testmail.com,01501122334,True,False,False,True,True,True,EUR,9000,weekly,EUR,450
+Mr.,Felix,Schneider,felix.schneider@testmail.com,01777778888,False,True,False,True,False,False,GpF,mossi,monthly,USD,275

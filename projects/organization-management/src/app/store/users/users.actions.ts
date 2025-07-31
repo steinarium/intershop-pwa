@@ -22,6 +22,22 @@ export const addUserFail = createAction('[Users API] Add User Fail', httpError()
 
 export const addUserSuccess = createAction('[Users API] Add User Success', payload<{ user: B2bUser }>());
 
+export const addUsersFromCsv = createAction('[Users API] Add Users from CSV', payload<{ users: B2bUser[] }>());
+
+export const addUsersFromCSVSingleResult = createAction(
+  '[Users API] Add Single User from CSV Result',
+  payload<{ importResult: { user: B2bUser; status: string } }>()
+);
+
+export const addUsersFromCSVComplete = createAction('[Users API] Add User from CSV Complete');
+
+export const addUsersFromCSVFail = createAction('[Users API] Add Users from CSV Fail', httpError());
+
+export const setUserImportTotal = createAction(
+  '[Users API] Set User Import Progress',
+  payload<{ totalUsers: number }>()
+);
+
 export const updateUser = createAction('[Users] Update User', payload<{ user: B2bUser }>());
 
 export const updateUserFail = createAction('[Users API] Update User Fail', httpError());

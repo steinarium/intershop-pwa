@@ -1,0 +1,99 @@
+<h1>{{ 'account.user.import.csv.summary.title' | translate }}</h1>
+<p>{{ 'account.user.import.csv.summary.info' | translate }}</p>
+
+<div class="loading-container" *ngIf="viewModel$ | async as viewModel">
+  <ng-container *ngIf="viewModel.importedUsers.length > 0; else checkLoading">
+    <table class="table table-lg mobile-optimized" data-testing-id="user-list">
+      <thead>
+        <tr>
+          <th data-testing-id="th-user-name">{{ 'account.user.list.header.name' | translate }}</th>
+          <th data-testing-id="th-user-roles">{{ 'account.user.list.header.roles' | translate }}</th>
+          <th data-testing-id="th-user-budget" class="w-24">{{ 'account.user.list.header.budget' | translate }}</th>
+          <th data-testing-id="th-user-status" class="w-25">{{ 'account.user.list.header.status' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let importedUser of viewModel.importedUsers">
+          <td [attr.data-label]="'account.user.list.header.name' | translate">
+            <a [routerLink]="['/account/organization/users', importedUser.user.email]" class="d-block"
+              >{{ importedUser.user.firstName }} {{ importedUser.user.lastName }}</a
+            >
+            <div *ngIf="!importedUser.user.active" class="input-help">
+              {{ 'account.user.list.status.inactive' | translate }}
+            </div>
+          </td>
+          <td [attr.data-label]="'account.user.list.header.roles' | translate">
+            <ish-user-roles-badges [roleIDs]="importedUser.user.roleIDs" />
+          </td>
+          <td [attr.data-label]="'account.user.list.header.budget' | translate" class="status-cell">
+            <dl class="row dl-horizontal dl-separator">
+              <dt class="col-7">{{ 'account.user.new.order_spend_limit.label' | translate }}</dt>
+              <ng-container *ngIf="importedUser.user.userBudget.orderSpentLimit; else noLimit">
+                <dd class="col-5 font-weight-bold text-right">
+                  {{ importedUser.user.userBudget.orderSpentLimit | ishPrice }}
+                </dd>
+              </ng-container>
+              <ng-template #noLimit>
+                <dd class="col-5 font-weight-bold text-right">
+                  {{ 'account.budget.unlimited' | translate }}
+                </dd>
+              </ng-template>
+            </dl>
+
+            <ng-container *ngIf="importedUser.user.userBudget.budget; else noBudget">
+              <dl class="row dl-horizontal dl-separator">
+                <dt class="col-7">
+                  {{ 'account.budget.label' | translate : { '0': importedUser.user.userBudget.budgetPeriod } }}
+                </dt>
+                <dd class="col-5 font-weight-bold text-right">
+                  {{ importedUser.user.userBudget.budget | ishPrice }}
+                </dd>
+              </dl>
+            </ng-container>
+            <ng-template #noBudget>
+              <dl class="row dl-horizontal dl-separator">
+                <dt class="col-7">{{ 'account.user.budget.label' | translate }}</dt>
+                <dd class="col-5 font-weight-bold text-right">
+                  {{ 'account.budget.unlimited' | translate }}
+                </dd>
+              </dl>
+            </ng-template>
+          </td>
+          <td [attr.data-label]="'account.user.list.header.status' | translate" class="status-cell">
+            <span [ngClass]="importedUser.status === 'Created successfully' ? 'text-success' : 'text-error'">
+              {{ importedUser.status | translate }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div *ngIf="viewModel.totalUsers > 0" class="mb-3">
+      <div class="progress">
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [style.width.%]="viewModel.progressPercentage"
+          [attr.aria-valuenow]="viewModel.currentProgress"
+          [attr.aria-valuemin]="0"
+          [attr.aria-valuemax]="viewModel.totalUsers"
+        >
+          {{ viewModel.currentProgress }} / {{ viewModel.totalUsers }}
+          {{ 'account.user.import.progress.label' | translate }} ({{ viewModel.progressPercentage }}%)
+        </div>
+      </div>
+    </div>
+    <a [routerLink]="['/account/organization/users']">
+      {{ 'account.user.import.back.label' | translate }}
+    </a>
+  </ng-container>
+
+  <ng-template #checkLoading>
+    <ng-container *ngIf="!viewModel.loading; else emptyMessage">
+      <ish-loading />
+    </ng-container>
+  </ng-template>
+
+  <ng-template #emptyMessage>
+    {{ 'account.user.import.csv.summary.empty' | translate }}
+  </ng-template>
+</div>

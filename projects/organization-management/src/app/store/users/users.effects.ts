@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, concatLatestFrom, createEffect, ofType } from '@ngrx/effects';
 import { Store, select } from '@ngrx/store';
-import { from } from 'rxjs';
-import { concatMap, exhaustMap, filter, map, mergeMap, switchMap } from 'rxjs/operators';
+import { from, of } from 'rxjs';
+import { catchError, concatMap, endWith, exhaustMap, filter, map, mergeMap, switchMap } from 'rxjs/operators';
 
 import { displaySuccessMessage } from 'ish-core/store/core/messages';
 import { selectPath, selectRouteParam } from 'ish-core/store/core/router';
@@ -17,6 +17,10 @@ import {
   addUser,
   addUserFail,
   addUserSuccess,
+  addUsersFromCSVComplete,
+  addUsersFromCSVFail,
+  addUsersFromCSVSingleResult,
+  addUsersFromCsv,
   deleteUser,
   deleteUserFail,
   deleteUserSuccess,
@@ -29,6 +33,7 @@ import {
   setUserBudget,
   setUserBudgetFail,
   setUserBudgetSuccess,
+  setUserImportTotal,
   setUserRoles,
   setUserRolesFail,
   setUserRolesSuccess,
@@ -99,6 +104,74 @@ export class UsersEffects {
             )
           ),
           mapErrorToAction(addUserFail)
+        )
+      )
+    )
+  );
+
+  addUsersFromCsv$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(addUsersFromCsv),
+      mapToPayload(),
+      concatMap(payload =>
+        this.navigateTo('../import').pipe(
+          switchMap(() => {
+            const users = payload.users;
+            const totalUsers = users.length;
+
+            if (!users?.length) {
+              return of(addUsersFromCSVComplete());
+            }
+
+            setUserImportTotal({ totalUsers });
+
+            return from(users).pipe(
+              concatMap(user =>
+                this.usersService.addUser(user).pipe(
+                  map(addedUser =>
+                    addUsersFromCSVSingleResult({
+                      importResult: {
+                        user: addedUser,
+                        status: 'Created successfully',
+                      },
+                    })
+                  ),
+                  catchError(error => {
+                    console.error(error);
+                    const errorCode = error.errors ? error.errors[0].message : error.code;
+                    return of(
+                      addUsersFromCSVSingleResult({
+                        importResult: {
+                          user: {
+                            ...user,
+                          },
+                          status: errorCode,
+                        },
+                      })
+                    );
+                  })
+                )
+              ),
+              endWith(addUsersFromCSVComplete()),
+              catchError(error =>
+                of(
+                  addUsersFromCSVFail({
+                    error: {
+                      name: 'HttpErrorResponse',
+                      message: error.message,
+                      code: error.code,
+                      errors: error.errors
+                        ? error.errors.map((e: { code: string; message: string }) => ({
+                            code: e.code,
+                            message: e.message,
+                          }))
+                        : undefined,
+                    },
+                  })
+                )
+              )
+            );
+          })
         )
       )
     )

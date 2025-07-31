@@ -11,6 +11,9 @@ import {
   addUser,
   addUserFail,
   addUserSuccess,
+  addUsersFromCSVComplete,
+  addUsersFromCSVSingleResult,
+  addUsersFromCsv,
   deleteUser,
   deleteUserFail,
   deleteUserSuccess,
@@ -23,6 +26,7 @@ import {
   setUserBudget,
   setUserBudgetFail,
   setUserBudgetSuccess,
+  setUserImportTotal,
   setUserRolesFail,
   setUserRolesSuccess,
   updateUser,
@@ -38,12 +42,16 @@ export interface UsersState extends EntityState<B2bUser> {
   loading: boolean;
   error: HttpError;
   roles: B2bRole[];
+  importResults: { user: B2bUser; status: string }[];
+  totalUsersToImport: number;
 }
 
 const initialState: UsersState = usersAdapter.getInitialState({
   loading: false,
   error: undefined,
   roles: [],
+  importResults: [],
+  totalUsersToImport: 0,
 });
 
 export const usersReducer = createReducer(
@@ -103,6 +111,47 @@ export const usersReducer = createReducer(
       ...usersAdapter.removeOne(login, state),
     };
   }),
+  on(
+    addUsersFromCsv,
+    (state, action): UsersState => ({
+      ...state,
+      loading: true,
+      importResults: [],
+      totalUsersToImport: action.payload.users?.length || 0,
+    })
+  ),
+  on(addUsersFromCSVSingleResult, (state, action): UsersState => {
+    const { importResult } = action.payload;
+    const { user } = importResult;
+
+    if (user?.login) {
+      const updatedState = usersAdapter.upsertOne(user, state);
+
+      return {
+        ...updatedState,
+        importResults: [...state.importResults, importResult],
+      };
+    }
+
+    return {
+      ...state,
+      importResults: [...state.importResults, importResult],
+    };
+  }),
+  on(
+    addUsersFromCSVComplete,
+    (state): UsersState => ({
+      ...state,
+      loading: false,
+    })
+  ),
+  on(
+    setUserImportTotal,
+    (state, action): UsersState => ({
+      ...state,
+      totalUsersToImport: action.payload.totalUsers,
+    })
+  ),
   on(
     loadSystemUserRolesSuccess,
     (state, action): UsersState => ({
