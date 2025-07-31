@@ -4,8 +4,6 @@ import { TranslateModule } from '@ngx-translate/core';
 import { MockComponent } from 'ng-mocks';
 import { anything, instance, mock, when } from 'ts-mockito';
 
-import { CsvImportComponent } from 'ish-shared/components/csv-import/csv-import.component';
-
 import { CostCenterFormComponent } from '../../components/cost-center-form/cost-center-form.component';
 import { OrganizationManagementFacade } from '../../facades/organization-management.facade';
 
@@ -28,7 +26,6 @@ describe('Cost Center Create Page Component', () => {
       declarations: [
         CostCenterCreatePageComponent,
         CostCenterCsvImportComponent,
-        CsvImportComponent,
         MockComponent(CostCenterFormComponent),
       ],
       providers: [{ provide: OrganizationManagementFacade, useFactory: () => instance(organizationManagementFacade) }],
