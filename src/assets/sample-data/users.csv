@@ -5,4 +5,4 @@ Dr.,Alice,Schmidt,alice.schmidt@testmail.com,01711234567,True,True,False,True,Fa
 Mr.,Liam,Müller,liam.mueller@testmail.com,01725556677,True,False,True,True,True,False,EUR,8000,weekly,EUR,400
 Ms.,Nora,Becker,nora.becker@testmail.com,01632221110,False,True,True,False,False,True,USD,6000,monthly,USD,300
 Dr.,David,Klein,david.klein@testmail.com,01501122334,True,False,False,True,True,True,EUR,9000,weekly,EUR,450
-Mr.,Felix,Schneider,felix.schneider@testmail.com,01777778888,False,True,False,True,False,False,GpF,mossi,monthly,USD,275
+Mr.,Felix,Schneider,felix.schneider@testmail.com,01777778888,False,True,False,True,False,False,GpF,wrongType,monthly,USD,275
