@@ -22,6 +22,7 @@ import { ConfigurationService } from 'ish-core/services/configuration/configurat
 import { CountryService } from 'ish-core/services/country/country.service';
 import { DataRequestsService } from 'ish-core/services/data-requests/data-requests.service';
 import { FilterService } from 'ish-core/services/filter/filter.service';
+import { InventoriesService } from 'ish-core/services/inventories/inventories.service';
 import { NewsletterService } from 'ish-core/services/newsletter/newsletter.service';
 import { OrderService } from 'ish-core/services/order/order.service';
 import { PaymentService } from 'ish-core/services/payment/payment.service';
@@ -156,6 +157,9 @@ describe('Customer Store', () => {
     const oAuthService = mock(OAuthService);
     when(oAuthService.events).thenReturn(of());
 
+    const inventoriesServiceMock = mock(InventoriesService);
+    when(inventoriesServiceMock.getProductInventory(anything())).thenReturn(of([]));
+
     TestBed.configureTestingModule({
       imports: [
         CoreStoreModule.forTesting(['configuration', 'serverConfig'], true),
@@ -182,6 +186,7 @@ describe('Customer Store', () => {
         { provide: CookiesService, useFactory: () => instance(mock(CookiesService)) },
         { provide: DataRequestsService, useFactory: () => instance(mock(DataRequestsService)) },
         { provide: FilterService, useFactory: () => instance(mock(FilterService)) },
+        { provide: InventoriesService, useFactory: () => instance(inventoriesServiceMock) },
         { provide: NewsletterService, useFactory: () => instance(mock(NewsletterService)) },
         { provide: OrderService, useFactory: () => instance(mock(OrderService)) },
         { provide: PaymentService, useFactory: () => instance(mock(PaymentService)) },
