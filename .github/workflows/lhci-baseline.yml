@@ -8,13 +8,11 @@ on:
       url:
         description: 'Base URL to test'
         required: false
-        default: 'http://localhost:4200/'
+        default: 'http://localhost:4200'
 
 jobs:
   lighthouse-baseline:
     runs-on: ubuntu-latest
-    env:
-      BASE_URL: ${{ github.event.inputs.url || 'http://localhost:4200/' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,81 +25,6 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Start server
-        run: |
-          echo "Starting server (after build is complete)..."
-          npm run serve > server.log 2>&1 &
-          SERVER_PID=$!
-          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
-          echo "Server started with PID: $SERVER_PID"
-
-      - name: Wait for server startup and log output
-        run: |
-          echo "Waiting for server to start..."
-          sleep 30
-
-          echo "=== Server Log Output ==="
-          cat server.log || echo "No server log found"
-          echo "==========================="
-
-      - name: Debug server status
-        run: |
-          echo "=== Environment Variables ==="
-          echo "BASE_URL: $BASE_URL"
-          echo "SERVER_PID: $SERVER_PID"
-          echo "============================="
-
-          echo "=== Searching for server URLs in logs ==="
-          grep -i "listening\|server\|port\|http\|localhost" server.log || echo "No URL patterns found"
-          echo "=========================================="
-
-          echo "=== Checking running processes ==="
-          ps aux | grep -E "(node|npm)" | grep -v grep || echo "No node/npm processes found"
-          echo "=================================="
-
-          echo "=== Checking listening ports ==="
-          netstat -tlnp 2>/dev/null | grep :4200 || echo "Port 4200 not found"
-          netstat -tlnp 2>/dev/null | grep node || echo "No node processes listening"
-          echo "================================"
-
-          echo "=== Testing direct connection ==="
-          curl -v http://localhost:4200 2>&1 | head -10 || echo "Direct connection failed"
-          echo "================================"
-
-      - name: Wait for server with custom logic
-        run: |
-          echo "Waiting for server at $BASE_URL..."
-
-          # Custom wait logic with better error handling
-          for i in {1..60}; do
-            if curl -f $BASE_URL >/dev/null 2>&1; then
-              echo "Server is ready after ${i} attempts!"
-              break
-            fi
-            echo "Attempt $i: Server not ready yet, waiting..."
-            sleep 2
-
-            # Log server status every 10 attempts
-            if [ $((i % 10)) -eq 0 ]; then
-              echo "=== Server log tail ==="
-              tail -10 server.log || echo "No server log"
-              echo "======================="
-            fi
-          done
-
-          # Final check
-          if ! curl -f $BASE_URL >/dev/null 2>&1; then
-            echo "Server failed to start after 2 minutes"
-            echo "Final server log:"
-            cat server.log || echo "No server log"
-            exit 1
-          fi
-
-      - name: Verify server is responding
-        run: |
-          curl -f $BASE_URL || (echo "Server check failed" && exit 1)
-          echo "Server is responding correctly!"
 
       - name: Install Lighthouse CI
         run: npm i -g @lhci/cli@0.12.x
@@ -117,11 +40,3 @@ jobs:
         with:
           name: lighthouse-baseline-reports
           path: .lighthouseci
-
-      - name: Cleanup
-        if: always()
-        run: |
-          if [ ! -z "$SERVER_PID" ]; then
-            echo "Stopping server with PID: $SERVER_PID"
-            kill $SERVER_PID 2>/dev/null || echo "Could not kill server process"
-          fi

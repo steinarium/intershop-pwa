@@ -2,6 +2,8 @@
   "ci": {
     "collect": {
       "numberOfRuns": 3,
+      "startServerCommand": "npm run serve -- --host 0.0.0.0",
+      "url": ["http://localhost:4200"],
       "settings": {
         "preset": "desktop"
       }

@@ -6,6 +6,8 @@ on:
     branches:
       - master
       - develop
+    branches-ignore:
+      - feat/lighthouse-action
   pull_request:
     types: [opened, synchronize]
     paths-ignore:

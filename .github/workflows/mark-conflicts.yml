@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - develop
+    branches-ignore:
+      - feat/lighthouse-action
   pull_request:
     types:
       - opened
