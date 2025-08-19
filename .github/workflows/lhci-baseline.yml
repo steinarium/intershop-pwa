@@ -8,13 +8,13 @@ on:
       url:
         description: 'Base URL to test'
         required: false
-        default: 'http://localhost:4200/home'
+        default: 'http://localhost:4200'
 
 jobs:
   lighthouse-baseline:
     runs-on: ubuntu-latest
     env:
-      BASE_URL: ${{ github.event.inputs.url || 'http://localhost:4200/home' }}
+      BASE_URL: ${{ github.event.inputs.url || 'http://localhost:4200' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,10 +29,19 @@ jobs:
         run: npm run build
 
       - name: Start server
-        run: npm run start &
+        run: |
+          npm run start &
+          echo "Server started with PID: $!"
 
-      - name: Wait for server
-        run: npx wait-on ${{ env.BASE_URL }}
+      - name: Wait for server with timeout
+        run: |
+          echo "Waiting for server at $BASE_URL..."
+          npx wait-on $BASE_URL --timeout 120000 --interval 2000 --verbose
+          echo "Server is ready!"
+
+      - name: Verify server is responding
+        run: |
+          curl -f $BASE_URL || (echo "Server check failed" && exit 1)
 
       - name: Install Lighthouse CI
         run: npm i -g @lhci/cli@0.12.x
@@ -41,3 +50,10 @@ jobs:
         run: lhci autorun --config=.github/lighthouserc.json
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+
+      - name: Upload Lighthouse reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-baseline-reports
+          path: .lighthouseci
