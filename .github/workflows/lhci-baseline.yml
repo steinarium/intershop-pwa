@@ -28,10 +28,39 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Start server
+      - name: Start server and capture output
         run: |
-          npm run start &
-          echo "Server started with PID: $!"
+          echo "Starting server..."
+          npm run start > server.log 2>&1 &
+          SERVER_PID=$!
+          echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
+          echo "Server started with PID: $SERVER_PID"
+
+          # Wait for server to start
+          sleep 15
+
+          echo "=== Server Log Output ==="
+          cat server.log
+          echo "==========================="
+
+      - name: Extract and log server URL
+        run: |
+          echo "=== Environment Variables ==="
+          echo "BASE_URL: $BASE_URL"
+          echo "============================="
+
+          echo "=== Searching for server URLs in logs ==="
+          grep -i "listening\|server\|port\|http" server.log || echo "No URL patterns found"
+          echo "=========================================="
+
+          echo "=== Checking running processes ==="
+          ps aux | grep node || echo "No node processes found"
+          echo "=================================="
+
+          echo "=== Checking listening ports ==="
+          netstat -tlnp | grep :4200 || echo "Port 4200 not found"
+          netstat -tlnp | grep node || echo "No node processes listening"
+          echo "================================"
 
       - name: Wait for server with timeout
         run: |
@@ -57,3 +86,11 @@ jobs:
         with:
           name: lighthouse-baseline-reports
           path: .lighthouseci
+
+      - name: Cleanup
+        if: always()
+        run: |
+          if [ ! -z "$SERVER_PID" ]; then
+            echo "Stopping server with PID: $SERVER_PID"
+            kill $SERVER_PID || echo "Could not kill server process"
+          fi
