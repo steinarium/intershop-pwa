@@ -13,7 +13,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.17.1
+          node-version: 22
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
 
       - name: Install deps
         run: npm ci
@@ -21,22 +26,21 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Install Lighthouse CI and Puppeteer
+      - name: Run Lighthouse CIs
         run: |
-          npm i -g @lhci/cli@0.12.x
-          npm install puppeteer
-          npx puppeteer browsers install chrome
-
-      - name: Run Lighthouse CI
-        run: lhci autorun --config=.github/lighthouserc.json
+          lhci autorun \
+            --config=.github/lighthouserc.json \
+            --collect.settings.chromePath="$CHROME_PATH" \
+            --collect.settings.chromeFlags="--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage"
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LIGHTHOUSE_TEST_EMAIL: ${{ secrets.LIGHTHOUSE_TEST_EMAIL }}
           LIGHTHOUSE_TEST_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD }}
 
       - name: Upload Lighthouse reports
-        uses: actions/upload-artifact@v4
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: lighthouse-baseline-reports
           path: .lighthouseci

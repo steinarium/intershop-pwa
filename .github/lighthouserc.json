@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "numberOfRuns": 2,
+      "numberOfRuns": 5,
       "startServerCommand": "npm run serve -- --host 0.0.0.0",
       "puppeteerScript": "./.github/scripts/lighthouse/lighthouse-puppeteer.js",
       "url": [
