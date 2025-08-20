@@ -5,13 +5,7 @@
       "startServerCommand": "npm run serve -- --host 0.0.0.0",
       "puppeteerScript": "./.github/scripts/lighthouse/lighthouse-puppeteer.js",
       "puppeteerLaunchOptions": {
-        "args": [
-          "--no-sandbox",
-          "--disable-setuid-sandbox",
-          "--headless=new",
-          "--disable-gpu",
-          "--disable-dev-shm-usage"
-        ]
+        "args": ["--headless=new", "--disable-gpu", "--disable-dev-shm-usage"]
       },
       "url": [
         {
