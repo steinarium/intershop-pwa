@@ -16,9 +16,11 @@ jobs:
           node-version: 22
 
       - name: Setup Chrome
-        uses: browser-actions/setup-chrome@v1
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: stable
+          install-dependencies: true
 
       - name: Install deps
         run: npm ci
@@ -26,9 +28,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Run Lighthouse CIs
+      - name: Install Lighthouse CI + Puppeteer
         run: |
-          lhci autorun \
+          npm install -D @lhci/cli@0.13.x puppeteer
+          npx puppeteer browsers install chrome
+          echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
+
+      - name: Run Lighthouse CI
+        run: |
+          npx lhci autorun \
             --config=.github/lighthouserc.json \
             --collect.settings.chromePath="$CHROME_PATH" \
             --collect.settings.chromeFlags="--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage"
