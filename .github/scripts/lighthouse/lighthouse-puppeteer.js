@@ -1,44 +1,61 @@
-const fs = require('fs');
+const LOGIN_URL = 'http://localhost:4200/login';
+const PROTECTED_PATHS = ['/account', '/account/orders', '/account/addresses'];
 
-/**
- * @param {puppeteer.Browser} browser
- * @param {{url: string, options: LHCI.CollectCommand.Options}} context
- */
-async function setup(browser, { url, options }) {
+async function login(browser, email, password) {
   const page = await browser.newPage();
+  try {
+    await page.goto(LOGIN_URL, { waitUntil: 'networkidle0' });
 
-  const protectedUrls = ['/account', '/orders', '/addresses'];
-  const needsAuth = protectedUrls.some(path => url.includes(path));
+    await page.waitForSelector('input[name="login"]', { timeout: 8000 });
+    await page.type('input[name="login"]', email, { delay: 20 });
+    await page.type('input[name="password"]', password, { delay: 20 });
 
-  if (needsAuth) {
-    console.log('🔐 Performing login for protected URL:', url);
+    await Promise.all([
+      page.click('button[type="submit"]'),
+      page.waitForSelector('[data-testing-id="user-info"]', { timeout: 10000 }),
+    ]);
 
-    const email = process.env.LIGHTHOUSE_TEST_EMAIL;
-    const password = process.env.LIGHTHOUSE_TEST_PASSWORD;
-
-    if (!email || !password) {
-      console.warn('⚠️ Missing authentication credentials in environment variables');
-      await page.close();
-      return;
-    }
-
-    try {
-      await page.goto('http://localhost:4200/login', { waitUntil: 'networkidle0' });
-
-      await page.waitForSelector('input[name="login"]', { timeout: 5000 });
-      await page.type('input[name="login"]', email);
-      await page.type('input[name="password"]', password);
-
-      await page.click('button[type="submit"]');
-      await page.waitForSelector('[data-testing-id="user-info"]', { timeout: 10000 });
-
-      console.log('✅ Login successful');
-    } catch (error) {
-      console.error('❌ Login failed:', error.message);
-    }
+    console.log('✅ Logged in for Lighthouse run');
+  } catch (err) {
+    console.error('❌ Login failed:', err.message);
+  } finally {
+    await page.close();
   }
-
-  await page.close();
 }
 
-module.exports = { setup };
+/**
+ * @param {import('puppeteer').Browser} browser
+ * @param {{url: string}} context
+ */
+module.exports = async (browser, context) => {
+  const { url } = context;
+  const needsAuth = PROTECTED_PATHS.some(p => url.includes(p));
+
+  if (!needsAuth) {
+    return;
+  }
+
+  const email = process.env.LIGHTHOUSE_TEST_EMAIL;
+  const password = process.env.LIGHTHOUSE_TEST_PASSWORD;
+
+  if (!email || !password) {
+    console.warn('⚠️ Missing LIGHTHOUSE_TEST_EMAIL / LIGHTHOUSE_TEST_PASSWORD – skipping login.');
+    return;
+  }
+
+  // Re-use existing session if already logged in (simple heuristic)
+  const pages = await browser.pages();
+  const hasSession = await (async () => {
+    if (!pages.length) return false;
+    try {
+      const cookies = await pages[0].cookies();
+      return cookies.some(c => /auth|session/i.test(c.name));
+    } catch {
+      return false;
+    }
+  })();
+
+  if (!hasSession) {
+    await login(browser, email, password);
+  }
+};

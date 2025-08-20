@@ -22,6 +22,14 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
+      - name: Prepare Chrome sandbox
+        run: |
+          SANDBOX_DIR="$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
+          ls -l "$SANDBOX_DIR" | grep chrome-sandbox || true
+          sudo chown root:root "$SANDBOX_DIR/chrome-sandbox"
+          sudo chmod 4755 "$SANDBOX_DIR/chrome-sandbox"
+          sysctl kernel.unprivileged_userns_clone || true
+
       - name: Install deps
         run: npm ci
 
