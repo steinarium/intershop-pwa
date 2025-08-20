@@ -36,6 +36,12 @@ jobs:
           fi
           sysctl kernel.unprivileged_userns_clone || true
 
+      - name: Debug sandbox capabilities
+        run: |
+          uname -a
+            cat /proc/sys/kernel/unprivileged_userns_clone || true
+          grep user.max_user_namespaces /proc/sys/kernel/* 2>/dev/null || true
+
       - name: Install deps
         run: npm ci
 
