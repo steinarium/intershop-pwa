@@ -13,7 +13,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.17.1
 
       - name: Setup Chrome
         id: chrome
@@ -38,8 +38,7 @@ jobs:
         run: |
           npx lhci autorun \
             --config=.github/lighthouserc.json \
-            --collect.settings.chromePath="$CHROME_PATH" \
-            --collect.settings.chromeFlags="--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage"
+            --collect.settings.chromePath="$CHROME_PATH"
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
