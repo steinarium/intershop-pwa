@@ -5,9 +5,18 @@ on:
     branches: [develop, feat/lighthouse-action]
   workflow_dispatch:
 
+concurrency:
+  group: lhci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lighthouse-baseline:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: true
+      NODE_OPTIONS: --max_old_space_size=4096
+      NG_PERSISTENT_BUILD_CACHE: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -42,11 +51,25 @@ jobs:
             cat /proc/sys/kernel/unprivileged_userns_clone || true
           grep user.max_user_namespaces /proc/sys/kernel/* 2>/dev/null || true
 
-      - name: Install deps
-        run: npm ci
+      - name: Use npm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.1
+          cache: 'npm'
 
-      - name: Build
-        run: npm run build
+      - name: Cache Angular build cache
+        uses: actions/cache@v4
+        with:
+          path: .angular/cache
+          key: angular-cache-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            angular-cache-${{ runner.os }}-
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (prod)
+        run: npm run build -- --configuration=production
 
       - name: Install Lighthouse CI + Puppeteer
         run: |
@@ -54,11 +77,9 @@ jobs:
           npx puppeteer browsers install chrome
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
-      - name: Run Lighthouse CI
+      - name: Run Lighthouse CI (collect)
         run: |
-          npx lhci autorun \
-            --config=.github/lighthouserc.json \
-            --collect.settings.chromePath="$CHROME_PATH"
+          npx lhci collect --config=.github/lighthouserc.json --settings.chromePath="$CHROME_PATH"
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -66,6 +87,10 @@ jobs:
           LIGHTHOUSE_TEST_EMAIL: ${{ secrets.LIGHTHOUSE_TEST_EMAIL }}
           LIGHTHOUSE_TEST_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD }}
 
+      - name: Upload assertions & results
+        run: npx lhci upload --config=.github/lighthouserc.json
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
