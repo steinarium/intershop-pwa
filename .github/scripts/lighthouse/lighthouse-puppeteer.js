@@ -1,8 +1,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const LOGIN_URL = 'http://localhost:4200/login';
+const BASE_ORIGIN = process.env.LHCI_BASE_ORIGIN || 'http://localhost:4200';
+const LOGIN_PATH = '/login';
+const LOGIN_URL = `${BASE_ORIGIN}${LOGIN_PATH}`;
+
 const PROTECTED_PATHS = ['/account', '/account/orders', '/account/addresses', '/login'];
+const DEBUG = process.env.LHCI_LOGIN_DEBUG === '1';
+const MAX_RETRIES = 3;
+
+let loginInProgress = false;
+let loginDone = false;
 
 function wait(ms) {
   return new Promise(r => setTimeout(r, ms));
@@ -74,96 +82,119 @@ async function findInputByHeuristics(page, typeHints) {
   return undefined;
 }
 
-async function login(browser, email, password) {
-  const page = await browser.newPage();
+async function isLoggedIn(page) {
   try {
-    await wait(1500);
+    // quick DOM check
+    if (await page.$('[data-testing-id="user-info"]')) return true;
+    const cookies = await page.cookies();
+    return cookies.some(c => /auth|session/i.test(c.name));
+  } catch {
+    return false;
+  }
+}
+
+async function attemptLogin(browser, email, password, attempt) {
+  const page = await browser.newPage();
+  const tag = `[LHCI-AUTH][try ${attempt}]`;
+  try {
+    if (DEBUG) console.log(tag, 'open login');
     await page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await waitAngularStable(page, 12000);
+    await waitAngularStable(page, 8000);
 
     const cookieButton = await first(page, [
-      'button[aria-label*="accept"]',
+      'button[aria-label*="accept" i]',
+      'button[aria-label*="zustimmen" i]',
       'button.cookie-accept',
       'button#acceptAll',
     ]);
     if (cookieButton) {
-      try {
-        await page.click(cookieButton);
-        await wait(300);
-      } catch {}
+      await page.click(cookieButton).catch(() => {});
+      await wait(200);
     }
 
-    let userSelector =
-      (await first(page, ['input[name="login"]', '#login', 'input[formcontrolname="login"]'])) ||
-      (await first(page, ['input[type="email"]'])) ||
+    const userSelector =
+      (await first(page, ['input[name="login" i]', 'input[formcontrolname="login" i]', '#login'])) ||
+      (await first(page, ['input[type="email" i]'])) ||
       (await findInputByHeuristics(page, ['login', 'user', 'email']));
-    let passSelector =
-      (await first(page, ['input[name="password"]', '#password', 'input[formcontrolname="password"]'])) ||
-      (await first(page, ['input[type="password"]'])) ||
+    const passSelector =
+      (await first(page, ['input[name="password" i]', 'input[formcontrolname="password" i]', '#password'])) ||
+      (await first(page, ['input[type="password" i]'])) ||
       (await findInputByHeuristics(page, ['pass']));
 
     if (!userSelector || !passSelector) {
       await dumpDebug(page, 'no-inputs');
-      throw new Error('Login Felder nicht gefunden');
+      throw new Error('Login inputs not found');
     }
 
-    await page.type(userSelector, email, { delay: 20 });
-    await page.type(passSelector, password, { delay: 20 });
-
-    const deepSelector =
-      '#main-content > ng-component > div > div:nth-child(1) > div > div > ish-identity-provider-login > ish-login-form > form > div > div.offset-md-3.col-md-auto > button';
+    await page.click(userSelector).catch(() => {});
+    await page.keyboard.type(email, { delay: 15 });
+    await page.click(passSelector).catch(() => {});
+    await page.keyboard.type(password, { delay: 15 });
 
     const submitCandidates = [
       'button[type="submit"]',
       'form button.btn-primary',
       'button.login-submit',
-      deepSelector,
       'form button:not([disabled])',
     ];
-
-    let clicked = false;
+    let submitted = false;
     for (const sel of submitCandidates) {
       if (await page.$(sel)) {
-        await Promise.all([
-          page.click(sel).catch(() => {}),
-          page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 15000 }).catch(() => {}),
+        if (DEBUG) console.log(tag, 'click submit', sel);
+        await Promise.race([
+          (async () => {
+            await page.click(sel).catch(() => {});
+            await page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 12000 }).catch(() => {});
+          })(),
+          wait(6000),
         ]);
-        clicked = true;
+        submitted = true;
         break;
       }
     }
-    if (!clicked) {
-      await page.focus(passSelector);
+    if (!submitted) {
+      await page.focus(passSelector).catch(() => {});
       await page.keyboard.press('Enter');
       await wait(2000);
     }
 
-    let success = false;
-    try {
-      await page.waitForFunction(
-        () =>
-          document.cookie.includes('auth') ||
-          document.cookie.includes('session') ||
-          !!document.querySelector('[data-testing-id="user-info"]'),
-        { timeout: 8000 }
-      );
-      success = true;
-    } catch {
-      const cookies = await page.cookies();
-      success = cookies.some(c => /auth|session/i.test(c.name));
-    }
+    const success = await (async () => {
+      try {
+        await page.waitForFunction(
+          () =>
+            document.cookie.includes('auth') ||
+            document.cookie.includes('session') ||
+            !!document.querySelector('[data-testing-id="user-info"]'),
+          { timeout: 6000 }
+        );
+        return true;
+      } catch {
+        return isLoggedIn(page);
+      }
+    })();
 
-    if (!success) {
-      await dumpDebug(page, 'post-submit');
-      console.log('[LHCI-AUTH] Login unsicher (Session nicht bestätigt)');
+    if (success) {
+      if (DEBUG) console.log(tag, 'login success');
+      loginDone = true;
     } else {
-      console.log('[LHCI-AUTH] Login success');
+      await dumpDebug(page, `failed-attempt-${attempt}`);
+      if (DEBUG) console.log(tag, 'login uncertain');
     }
   } catch (e) {
-    console.error('[LHCI-AUTH] Login failed:', e.message);
+    if (DEBUG) console.log(tag, 'error', e.message);
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
+}
+
+async function ensureLogin(browser, email, password) {
+  if (loginDone || loginInProgress) return;
+  loginInProgress = true;
+  for (let i = 1; i <= MAX_RETRIES && !loginDone; i++) {
+    await attemptLogin(browser, email, password, i);
+    if (!loginDone) await wait(500 * i);
+  }
+  loginInProgress = false;
 }
 
 /**
@@ -172,9 +203,7 @@ async function login(browser, email, password) {
  */
 module.exports = async (browser, context) => {
   const { url } = context;
-  console.log('[LHCI-AUTH] Check URL:', url);
   if (typeof url !== 'string') return;
-
   const needsAuth = PROTECTED_PATHS.some(p => url.includes(p));
   if (!needsAuth) return;
 
@@ -185,21 +214,16 @@ module.exports = async (browser, context) => {
     return;
   }
 
-  // Session-Check
-  const pages = await browser.pages();
-  const hasSession = await (async () => {
-    try {
-      if (!pages.length) return false;
-      const cookies = await pages[0].cookies();
-      return cookies.some(c => /auth|session/i.test(c.name));
-    } catch {
-      return false;
+  try {
+    const pages = await browser.pages();
+    for (const p of pages) {
+      if (await isLoggedIn(p)) {
+        loginDone = true;
+        if (DEBUG) console.log('[LHCI-AUTH] Session already active');
+        return;
+      }
     }
-  })();
+  } catch {}
 
-  if (!hasSession) {
-    await login(browser, email, password);
-  } else {
-    console.log('[LHCI-AUTH] Reuse existing session');
-  }
+  await ensureLogin(browser, email, password);
 };
