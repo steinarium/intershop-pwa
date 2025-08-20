@@ -1,20 +1,65 @@
 const LOGIN_URL = 'http://localhost:4200/login';
-const PROTECTED_PATHS = ['/account', '/account/orders', '/account/addresses'];
+const PROTECTED_PATHS = ['/account', '/account/orders', '/account/addresses', '/login'];
+
+async function wait(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function tryWaitFor(page, selectors, timeoutPer = 4000) {
+  for (const sel of selectors) {
+    try {
+      await page.waitForSelector(sel, { timeout: timeoutPer });
+      return sel;
+    } catch {
+      /* continue */
+    }
+  }
+  throw new Error('None of selectors appeared: ' + selectors.join(', '));
+}
 
 async function login(browser, email, password) {
   const page = await browser.newPage();
   try {
-    await page.goto(LOGIN_URL, { waitUntil: 'networkidle0' });
-    await page.waitForSelector('input[name="login"]', { timeout: 8000 });
-    await page.type('input[name="login"]', email, { delay: 20 });
-    await page.type('input[name="password"]', password, { delay: 20 });
-    await Promise.all([
-      page.click('button[type="submit"]'),
-      page.waitForSelector('[data-testing-id="user-info"]', { timeout: 10000 }),
+    await wait(1000);
+    await page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded' });
+
+    const userSelector = await tryWaitFor(page, [
+      'input[name="login"]',
+      'input#login',
+      'input[formcontrolname="login"]',
     ]);
-    console.log('Logged in for Lighthouse run');
+    const passSelector = await tryWaitFor(page, [
+      'input[name="password"]',
+      'input#password',
+      'input[formcontrolname="password"]',
+    ]);
+
+    await page.type(userSelector, email, { delay: 15 });
+    await page.type(passSelector, password, { delay: 15 });
+
+    const submitSelCandidates = ['button[type="submit"]', 'form button.btn-primary', 'button.login-submit'];
+    for (const sel of submitSelCandidates) {
+      if (await page.$(sel)) {
+        await Promise.all([
+          page.click(sel),
+          page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 15000 }).catch(() => {}),
+        ]);
+        break;
+      }
+    }
+
+    let success = false;
+    try {
+      await page.waitForSelector('[data-testing-id="user-info"]', { timeout: 8000 });
+      success = true;
+    } catch {
+      const cookies = await page.cookies();
+      success = cookies.some(c => /auth|session/i.test(c.name));
+    }
+
+    console.log(success ? '[LHCI-AUTH] Login success' : '[LHCI-AUTH] Login uncertain');
   } catch (err) {
-    console.error('Login failed:', err.message);
+    console.error('[LHCI-AUTH] Login failed:', err.message);
   } finally {
     await page.close();
   }
@@ -22,34 +67,21 @@ async function login(browser, email, password) {
 
 /**
  * @param {import('puppeteer').Browser} browser
- * @param {{url: string|object}} context
+ * @param {{url: string}} context
  */
 module.exports = async (browser, context) => {
   let { url } = context;
-  console.log('Checking if login is needed for:', url);
+  console.log('[LHCI-AUTH] Check URL:', url);
 
-  if (url && typeof url === 'object') {
-    if (url.url) {
-      url = url.url;
-    } else if (url.href) {
-      url = url.href;
-    } else {
-      console.warn('⚠️ Provided context.url is an object without url/href. Skipping auth logic.');
-      return;
-    }
-  }
-  if (typeof url !== 'string') {
-    console.warn('⚠️ context.url not a string. Got:', typeof url);
-    return;
-  }
+  if (typeof url !== 'string') return;
 
-  const needsAuth = PROTECTED_PATHS.some(p => url.includes(p));
+  const needsAuth = PROTECTED_PATHS.some(p => url.startsWith('http://') && url.includes(p));
   if (!needsAuth) return;
 
   const email = process.env.LIGHTHOUSE_TEST_EMAIL;
   const password = process.env.LIGHTHOUSE_TEST_PASSWORD;
   if (!email || !password) {
-    console.warn('Missing LIGHTHOUSE_TEST_EMAIL / LIGHTHOUSE_TEST_PASSWORD – skipping login.');
+    console.warn('[LHCI-AUTH] Missing creds — skip login');
     return;
   }
 
@@ -66,5 +98,7 @@ module.exports = async (browser, context) => {
 
   if (!hasSession) {
     await login(browser, email, password);
+  } else {
+    console.log('[LHCI-AUTH] Reuse existing session');
   }
 };
