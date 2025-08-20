@@ -8,9 +8,11 @@ const LOGIN_URL = `${BASE_ORIGIN}${LOGIN_PATH}`;
 const PROTECTED_PATHS = ['/account', '/account/orders', '/account/addresses', '/login'];
 const DEBUG = process.env.LHCI_LOGIN_DEBUG === '1';
 const MAX_RETRIES = 3;
+const COOKIE_FILE = '.lighthouseci/auth-cookies.json';
 
 let loginInProgress = false;
 let loginDone = false;
+let cookiesLoaded = false;
 
 function wait(ms) {
   return new Promise(r => setTimeout(r, ms));
@@ -20,6 +22,38 @@ function ensureDir(p) {
   try {
     fs.mkdirSync(p, { recursive: true });
   } catch {}
+}
+
+function tryLoadCookies() {
+  if (cookiesLoaded || loginDone) return;
+  try {
+    if (fs.existsSync(COOKIE_FILE)) {
+      const raw = fs.readFileSync(COOKIE_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) {
+        cookiesLoaded = true;
+        loginDone = true; // optimistic – will be validated lazily
+        if (DEBUG) console.log('[LHCI-AUTH] Loaded cookies from file');
+      }
+    }
+  } catch (e) {
+    if (DEBUG) console.log('[LHCI-AUTH] Failed to load cookies:', e.message);
+  }
+}
+
+async function applyLoadedCookies(browser) {
+  if (!cookiesLoaded) return;
+  try {
+    const context = (await browser.pages())[0] || (await browser.newPage());
+    // Need a domain context; navigate quickly to base origin root (avoid login redirect chains)
+    await context.goto(BASE_ORIGIN, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+    const raw = fs.readFileSync(COOKIE_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    await context.browserContext().addCookies(parsed);
+    if (DEBUG) console.log('[LHCI-AUTH] Applied stored cookies');
+  } catch (e) {
+    if (DEBUG) console.log('[LHCI-AUTH] Could not apply cookies:', e.message);
+  }
 }
 
 async function dumpDebug(page, stage) {
@@ -144,9 +178,10 @@ async function attemptLogin(browser, email, password, attempt) {
         await Promise.race([
           (async () => {
             await page.click(sel).catch(() => {});
-            await page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 12000 }).catch(() => {});
+            // networkidle0 can hang with open SSE/long polling -> use DOMContentLoaded fallback
+            await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 8000 }).catch(() => {});
           })(),
-          wait(6000),
+          wait(5000),
         ]);
         submitted = true;
         break;
@@ -165,7 +200,7 @@ async function attemptLogin(browser, email, password, attempt) {
             document.cookie.includes('auth') ||
             document.cookie.includes('session') ||
             !!document.querySelector('[data-testing-id="user-info"]'),
-          { timeout: 6000 }
+          { timeout: 5000 }
         );
         return true;
       } catch {
@@ -176,8 +211,19 @@ async function attemptLogin(browser, email, password, attempt) {
     if (success) {
       if (DEBUG) console.log(tag, 'login success');
       loginDone = true;
+      try {
+        const ck = await page.cookies();
+        if (ck?.length) {
+          ensureDir(path.dirname(COOKIE_FILE));
+          fs.writeFileSync(COOKIE_FILE, JSON.stringify(ck, null, 2));
+          if (DEBUG) console.log(tag, 'cookies saved');
+        }
+      } catch (e) {
+        if (DEBUG) console.log(tag, 'could not save cookies', e.message);
+      }
     } else {
-      await dumpDebug(page, `failed-attempt-${attempt}`);
+      // dump only on last attempt to reduce noise
+      if (attempt === MAX_RETRIES) await dumpDebug(page, `failed-attempt-${attempt}`);
       if (DEBUG) console.log(tag, 'login uncertain');
     }
   } catch (e) {
@@ -213,6 +259,10 @@ module.exports = async (browser, context) => {
     console.warn('[LHCI-AUTH] Missing creds — skip login');
     return;
   }
+
+  // Attempt cookie reuse first
+  tryLoadCookies();
+  await applyLoadedCookies(browser);
 
   try {
     const pages = await browser.pages();
