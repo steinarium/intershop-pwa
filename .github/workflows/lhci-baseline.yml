@@ -25,9 +25,15 @@ jobs:
       - name: Prepare Chrome sandbox
         run: |
           SANDBOX_DIR="$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
-          ls -l "$SANDBOX_DIR" | grep chrome-sandbox || true
-          sudo chown root:root "$SANDBOX_DIR/chrome-sandbox"
-          sudo chmod 4755 "$SANDBOX_DIR/chrome-sandbox"
+          echo "Chrome binary: ${{ steps.chrome.outputs.chrome-path }}"
+          if [ -f "$SANDBOX_DIR/chrome-sandbox" ]; then
+            echo "chrome-sandbox found. Adjusting permissions."
+            ls -l "$SANDBOX_DIR/chrome-sandbox"
+            sudo chown root:root "$SANDBOX_DIR/chrome-sandbox"
+            sudo chmod 4755 "$SANDBOX_DIR/chrome-sandbox"
+          else
+            echo "No chrome-sandbox file present (expected on newer builds). Skipping."
+          fi
           sysctl kernel.unprivileged_userns_clone || true
 
       - name: Install deps
