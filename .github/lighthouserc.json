@@ -14,21 +14,12 @@
         ]
       },
       "url": [
-        { "url": "http://localhost:4200", "label": "Homepage" },
-        { "url": "http://localhost:4200/basket", "label": "Basket Page" },
-        {
-          "url": "http://localhost:4200/account",
-          "label": "Account Page (Authenticated)"
-        },
-        {
-          "url": "http://localhost:4200/account/orders",
-          "label": "Order History (Authenticated)"
-        },
-        {
-          "url": "http://localhost:4200/computers/tablets/microsoft/microsoft-surface-book-2-256gb-13.5-prd201807231-01-ctgComputers.897.897_Microsoft",
-          "label": "Microsoft Surface Book 2 Product Page"
-        },
-        { "url": "http://localhost:4200/login", "label": "Login Page" }
+        "http://localhost:4200/",
+        "http://localhost:4200/basket",
+        "http://localhost:4200/account",
+        "http://localhost:4200/account/orders",
+        "http://localhost:4200/computers/tablets/microsoft/microsoft-surface-book-2-256gb-13.5-prd201807231-01-ctgComputers.897.897_Microsoft",
+        "http://localhost:4200/login"
       ],
       "settings": {
         "preset": "desktop"
