@@ -5,19 +5,16 @@ async function login(browser, email, password) {
   const page = await browser.newPage();
   try {
     await page.goto(LOGIN_URL, { waitUntil: 'networkidle0' });
-
     await page.waitForSelector('input[name="login"]', { timeout: 8000 });
     await page.type('input[name="login"]', email, { delay: 20 });
     await page.type('input[name="password"]', password, { delay: 20 });
-
     await Promise.all([
       page.click('button[type="submit"]'),
       page.waitForSelector('[data-testing-id="user-info"]', { timeout: 10000 }),
     ]);
-
-    console.log('✅ Logged in for Lighthouse run');
+    console.log('Logged in for Lighthouse run');
   } catch (err) {
-    console.error('❌ Login failed:', err.message);
+    console.error('Login failed:', err.message);
   } finally {
     await page.close();
   }
@@ -25,25 +22,36 @@ async function login(browser, email, password) {
 
 /**
  * @param {import('puppeteer').Browser} browser
- * @param {{url: string}} context
+ * @param {{url: string|object}} context
  */
 module.exports = async (browser, context) => {
-  const { url } = context;
-  const needsAuth = PROTECTED_PATHS.some(p => url.includes(p));
+  let { url } = context;
 
-  if (!needsAuth) {
+  if (url && typeof url === 'object') {
+    if (url.url) {
+      url = url.url;
+    } else if (url.href) {
+      url = url.href;
+    } else {
+      console.warn('⚠️ Provided context.url is an object without url/href. Skipping auth logic.');
+      return;
+    }
+  }
+  if (typeof url !== 'string') {
+    console.warn('⚠️ context.url not a string. Got:', typeof url);
     return;
   }
+
+  const needsAuth = PROTECTED_PATHS.some(p => url.includes(p));
+  if (!needsAuth) return;
 
   const email = process.env.LIGHTHOUSE_TEST_EMAIL;
   const password = process.env.LIGHTHOUSE_TEST_PASSWORD;
-
   if (!email || !password) {
-    console.warn('⚠️ Missing LIGHTHOUSE_TEST_EMAIL / LIGHTHOUSE_TEST_PASSWORD – skipping login.');
+    console.warn('Missing LIGHTHOUSE_TEST_EMAIL / LIGHTHOUSE_TEST_PASSWORD – skipping login.');
     return;
   }
 
-  // Re-use existing session if already logged in (simple heuristic)
   const pages = await browser.pages();
   const hasSession = await (async () => {
     if (!pages.length) return false;
