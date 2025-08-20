@@ -5,18 +5,9 @@ on:
     branches: [develop, feat/lighthouse-action]
   workflow_dispatch:
 
-concurrency:
-  group: lhci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   lighthouse-baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CI: true
-      NODE_OPTIONS: --max_old_space_size=4096
-      NG_PERSISTENT_BUILD_CACHE: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -31,45 +22,11 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
-      - name: Prepare Chrome sandbox
-        run: |
-          SANDBOX_DIR="$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
-          echo "Chrome binary: ${{ steps.chrome.outputs.chrome-path }}"
-          if [ -f "$SANDBOX_DIR/chrome-sandbox" ]; then
-            echo "chrome-sandbox found. Adjusting permissions."
-            ls -l "$SANDBOX_DIR/chrome-sandbox"
-            sudo chown root:root "$SANDBOX_DIR/chrome-sandbox"
-            sudo chmod 4755 "$SANDBOX_DIR/chrome-sandbox"
-          else
-            echo "No chrome-sandbox file present (expected on newer builds). Skipping."
-          fi
-          sysctl kernel.unprivileged_userns_clone || true
-
-      - name: Debug sandbox capabilities
-        run: |
-          uname -a
-            cat /proc/sys/kernel/unprivileged_userns_clone || true
-          grep user.max_user_namespaces /proc/sys/kernel/* 2>/dev/null || true
-
-      - name: Use npm cache
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22.17.1
-          cache: 'npm'
-
-      - name: Cache Angular build cache
-        uses: actions/cache@v4
-        with:
-          path: .angular/cache
-          key: angular-cache-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            angular-cache-${{ runner.os }}-
-
       - name: Install deps
-        run: npm ci --no-audit --no-fund
+        run: npm ci
 
-      - name: Build (prod)
-        run: npm run build -- --configuration=production
+      - name: Build
+        run: npm run build
 
       - name: Install Lighthouse CI + Puppeteer
         run: |
@@ -77,9 +34,11 @@ jobs:
           npx puppeteer browsers install chrome
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
-      - name: Run Lighthouse CI (collect)
+      - name: Run Lighthouse CI
         run: |
-          npx lhci collect --config=.github/lighthouserc.json --settings.chromePath="$CHROME_PATH"
+          npx lhci autorun \
+            --config=.github/lighthouserc.json \
+            --collect.settings.chromePath="$CHROME_PATH"
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -87,10 +46,6 @@ jobs:
           LIGHTHOUSE_TEST_EMAIL: ${{ secrets.LIGHTHOUSE_TEST_EMAIL }}
           LIGHTHOUSE_TEST_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD }}
 
-      - name: Upload assertions & results
-        run: npx lhci upload --config=.github/lighthouserc.json
-        env:
-          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
