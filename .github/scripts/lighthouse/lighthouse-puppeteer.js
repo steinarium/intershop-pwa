@@ -26,6 +26,7 @@ async function login(browser, email, password) {
  */
 module.exports = async (browser, context) => {
   let { url } = context;
+  console.log('Checking if login is needed for:', url);
 
   if (url && typeof url === 'object') {
     if (url.url) {
