@@ -1,0 +1,61 @@
+{
+  "ci": {
+    "collect": {
+      "numberOfRuns": 1,
+      "startServerCommand": "npm run serve -- --host 0.0.0.0",
+      "puppeteerScript": "./.github/scripts/lighthouse/lighthouse-puppeteer.js",
+      "puppeteerLaunchOptions": {
+        "args": [
+          "--headless=new",
+          "--no-sandbox",
+          "--disable-setuid-sandbox",
+          "--disable-gpu",
+          "--disable-dev-shm-usage"
+        ]
+      },
+      "url": [
+        "http://localhost:4200/login",
+        "http://localhost:4200/account",
+        "http://localhost:4200/account/orders",
+        "http://localhost:4200/",
+        "http://localhost:4200/basket",
+        "http://localhost:4200/computers/tablets/microsoft/microsoft-surface-book-2-256gb-13.5-prd201807231-01-ctgComputers.897.897_Microsoft"
+      ],
+      "settings": {
+        "preset": "desktop"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["warn", { "minScore": 0.55 }],
+        "crawlable-anchors": "warn",
+        "is-crawlable": "warn",
+        "csp-xss": "warn",
+        "label-content-name-mismatch": "warn",
+        "empty-heading": "warn",
+        "identical-links-same-purpose": "warn",
+        "maskable-icon": "off",
+        "non-composited-animations": "warn",
+        "total-byte-weight": ["warn", { "maxNumericValue": 1600000 }],
+        "unused-css-rules": "warn",
+        "unused-javascript": "warn",
+        "uses-text-compression": "warn",
+        "valid-source-maps": "off",
+        "uses-optimized-images": "warn",
+        "uses-responsive-images": "warn",
+        "modern-image-formats": "warn",
+        "uses-long-cache-ttl": "warn",
+        "server-response-time": "warn",
+        "bootup-time": "warn",
+        "mainthread-work-breakdown": "warn",
+        "speed-index": "warn",
+        "largest-contentful-paint": "warn",
+        "first-contentful-paint": "warn",
+        "first-meaningful-paint": "warn",
+        "interactive": "warn",
+        "cumulative-layout-shift": "warn"
+      }
+    },
+    "upload": { "target": "temporary-public-storage" }
+  }
+}

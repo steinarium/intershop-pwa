@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - '**'
+    branches-ignore:
+      - feat/lighthouse-action
     paths-ignore:
       - '**.md'
       - 'docs/**'

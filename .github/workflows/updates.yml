@@ -7,6 +7,8 @@ on:
       - develop
       - upgrade/**
       - update/**
+    branches-ignore:
+      - feat/lighthouse-action
   # schedule:
   #   - cron: '0 0 * * *'
 

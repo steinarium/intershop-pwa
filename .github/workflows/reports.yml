@@ -5,6 +5,8 @@ on:
     branches:
       - 'reports/**'
       - 'develop'
+    branches-ignore:
+      - feat/lighthouse-action
 
 jobs:
   CancelPrevious:
