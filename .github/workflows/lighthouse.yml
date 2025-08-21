@@ -39,14 +39,23 @@ jobs:
       - name: Start SSR server
         run: |
           node dist/server/main.js &
-          # wait for root to respond (faster & more reliable than a lazy /login route)
-          npx wait-on --timeout 90000 http-get://localhost:4200/
+          # Wait for TCP socket first (server listening) then poll HTTP
+          npx wait-on --timeout 120000 tcp:4200 || (echo 'Port did not open in time' && exit 1)
+          echo 'Port 4200 is accepting connections. Probing HTTP readiness...'
+          for i in {1..30}; do
+            if curl -Is --fail http://127.0.0.1:4200/ > /dev/null 2>&1; then
+              echo "HTTP ready after $i attempts"; break; fi; sleep 2; done
+          if ! curl -Is --fail http://127.0.0.1:4200/ > /dev/null 2>&1; then
+            echo 'Server did not return 2xx on / within allotted attempts';
+            echo '--- Last 50 lines of node process list ---'; ps -ef | tail -50 || true;
+            echo '--- Attempting one verbose curl ---'; curl -v http://127.0.0.1:4200/ || true;
+            exit 1; fi
 
       - name: Warmup SSR routes (prime lazy chunks & cache)
         run: |
           for url in / /home; do
             echo "Warming $url";
-            curl -I --retry 5 --retry-delay 2 --fail http://localhost:4200"$url" || true;
+            curl -I --retry 5 --retry-delay 2 --fail http://127.0.0.1:4200"$url" || true;
           done
 
       - name: Playwright login
