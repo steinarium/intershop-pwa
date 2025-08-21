@@ -24,7 +24,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22.17.1
           cache: 'npm'
 
       - name: Install dependencies
@@ -39,7 +39,15 @@ jobs:
       - name: Start SSR server
         run: |
           node dist/server/main.js &
-          npx wait-on --timeout 60000 http://localhost:4200/login
+          # wait for root to respond (faster & more reliable than a lazy /login route)
+          npx wait-on --timeout 90000 http-get://localhost:4200/
+
+      - name: Warmup SSR routes (prime lazy chunks & cache)
+        run: |
+          for url in / /home; do
+            echo "Warming $url";
+            curl -I --retry 5 --retry-delay 2 --fail http://localhost:4200"$url" || true;
+          done
 
       - name: Playwright login
         run: |
