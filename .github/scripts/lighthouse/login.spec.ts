@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, APIResponse, Response } from '@playwright/test';
 
 const baseURL = process.env.BASE_URL || 'http://localhost:4200';
 const user = process.env.LOGIN_USER!;
 const pass = process.env.LOGIN_PASSWORD!;
 
-test('login', async ({ page }, testInfo) => {
+test('login', async ({ page, context }, testInfo) => {
   test.setTimeout(60_000);
   if (!user || !pass) throw new Error('LOGIN_USER / LOGIN_PASSWORD env vars missing');
 
@@ -68,7 +68,7 @@ test('login', async ({ page }, testInfo) => {
     }
   } catch {}
 
-  const loginSelectorCandidates = ['input[type="email"]', 'input[type="text"]'];
+  const loginSelectorCandidates = ['input[name="login"]', 'input[type="email"]', 'input[type="text"]'];
   let filled = false;
   for (const sel of loginSelectorCandidates) {
     if (await page.$(sel)) {
@@ -127,12 +127,32 @@ test('login', async ({ page }, testInfo) => {
     if (await roleBtn.count()) return await roleBtn.elementHandle();
   })();
   if (!submitBtn) throw new Error('Submit button not found');
-  await Promise.all([page.waitForLoadState('networkidle'), submitBtn.click()]);
+  // capture relevant network responses for diagnostics
+  const tokenResponses: Response[] = [];
+  const customerResponses: Response[] = [];
+  page.on('response', resp => {
+    const url = resp.url();
+    if (/\/token(;|\?|$)/.test(url)) tokenResponses.push(resp);
+    if (/\/customers\/-(;|\?|$)/.test(url)) customerResponses.push(resp);
+  });
+
+  // Submit (click), but also press Enter in password field as fallback (some event handlers rely on native form submit)
+  await Promise.all([
+    page.waitForLoadState('domcontentloaded'),
+    (async () => {
+      await submitBtn.click();
+      // small delay then press Enter if still on /login
+      await page.waitForTimeout(200);
+      if (page.url().includes('/login')) {
+        await page.keyboard.press('Enter');
+      }
+    })(),
+  ]);
 
   const accountLink = page.locator('[data-testing-id="link-myaccount"]').first();
   const emailField = page.locator('input[type="email"]');
 
-  let postLoginSignal: 'account-link' | 'form-gone' | null = null;
+  let postLoginSignal: 'account-link' | 'form-gone' | 'token-set' | null = null;
   const started = Date.now();
   while (Date.now() - started < 15000 && !postLoginSignal) {
     if (await accountLink.isVisible().catch(() => false)) {
@@ -141,6 +161,12 @@ test('login', async ({ page }, testInfo) => {
     }
     if (!(await emailField.isVisible().catch(() => true))) {
       postLoginSignal = 'form-gone';
+      break;
+    }
+    // check for presence of api token cookie
+    const cookies = await context.cookies();
+    if (cookies.some(c => /api_token/i.test(c.name))) {
+      postLoginSignal = 'token-set';
       break;
     }
     await page.waitForTimeout(250);
@@ -161,8 +187,50 @@ test('login', async ({ page }, testInfo) => {
       })(),
       page.waitForTimeout(8000),
     ]);
-  } else {
-    console.warn('[login.spec] Proceeding without visible account link (login form vanished)');
+  } else if (postLoginSignal === 'form-gone' || postLoginSignal === 'token-set') {
+    console.warn('[login.spec] Proceeding without visible account link (signal:', postLoginSignal, ')');
+  }
+
+  // If we are STILL on /login after supposed success, attach diagnostics
+  if (page.url().includes('/login')) {
+    const html = await page.content();
+    await testInfo.attach('still-on-login-html', { body: html, contentType: 'text/html' });
+    const errorText = await page
+      .locator('ish-error-message')
+      .innerText()
+      .catch(() => '(no error text)');
+    await testInfo.attach('error-text.txt', { body: errorText, contentType: 'text/plain' });
+    // capture storage
+    const storageDump = await page.evaluate(() => ({
+      localStorage: Object.fromEntries(Object.entries(localStorage)),
+      sessionStorage: Object.fromEntries(Object.entries(sessionStorage)),
+    }));
+    await testInfo.attach('web-storage.json', {
+      body: JSON.stringify(storageDump, null, 2),
+      contentType: 'application/json',
+    });
+    await testInfo.attach('network-token-status.json', {
+      body: JSON.stringify(
+        await Promise.all(
+          tokenResponses.map(async r => ({ url: r.url(), status: r.status(), ok: r.ok(), body: await r.text() }))
+        ),
+        null,
+        2
+      ),
+      contentType: 'application/json',
+    });
+    await testInfo.attach('network-customers-status.json', {
+      body: JSON.stringify(
+        await Promise.all(
+          customerResponses.map(async r => ({ url: r.url(), status: r.status(), ok: r.ok(), body: await r.text() }))
+        ),
+        null,
+        2
+      ),
+      contentType: 'application/json',
+    });
+    const cookies = await context.cookies();
+    await testInfo.attach('cookies.json', { body: JSON.stringify(cookies, null, 2), contentType: 'application/json' });
   }
 
   const possibleSelectors = [
@@ -176,7 +244,7 @@ test('login', async ({ page }, testInfo) => {
     page
       .locator(sel)
       .first()
-      .isVisible({ timeout: 1500 })
+      .isVisible({ timeout: 2000 })
       .catch(() => false)
   );
   if (!dashboardFound) {
