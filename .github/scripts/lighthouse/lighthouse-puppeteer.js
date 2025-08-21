@@ -1,5 +1,3 @@
-// Minimal robust Puppeteer login helper for LHCI.
-// Tries to reuse cookies, validates session cheaply, retries a few times with stable selectors.
 const fs = require('fs');
 const path = require('path');
 
@@ -106,7 +104,7 @@ async function attempt(browser, email, password, n) {
 }
 
 async function ensureLogin(browser) {
-  if (sessionReady || loading) return; // avoid duplicate work
+  if (sessionReady || loading) return;
   loading = true;
   const email = process.env.LIGHTHOUSE_TEST_EMAIL;
   const password = process.env.LIGHTHOUSE_TEST_PASSWORD;

@@ -1,0 +1,62 @@
+name: lighthouse
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feat/lighthouse-action
+  workflow_dispatch:
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LHCI_BASE_ORIGIN: http://localhost:4200
+      LOGIN_USER: ${{ secrets.LIGHTHOUSE_TEST_EMAIL  }}
+      LOGIN_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD  }}
+      LIGHTHOUSE_TEST_EMAIL: ${{ secrets.LIGHTHOUSE_TEST_EMAIL }}
+      LIGHTHOUSE_TEST_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Build PWA (production)
+        run: npm run build
+
+      - name: Start SSR server
+        run: |
+          node dist/server/main.js &
+          npx wait-on --timeout 60000 http://localhost:4200/login
+
+      - name: Playwright login
+        run: |
+          npx playwright test .github/scripts/lighthouse/login.spec.ts --project=chromium
+
+      - name: Convert storageState to Lighthouse cookies
+        run: node .github/scripts/lighthouse/convert-playwright-state.js
+
+      - name: Run Lighthouse CI (authenticated via cookies)
+        run: npx @lhci/cli autorun --upload.target=temporary-public-storage --collect.numberOfRuns=3 --puppeteerScript=.github/scripts/lighthouse/lighthouse-puppeteer.js
+
+      - name: Upload auth artifacts (optional)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auth-artifacts
+          path: |
+            playwright-auth-state.json
+            .lighthouseci/auth-cookies.json
+            test-results/**

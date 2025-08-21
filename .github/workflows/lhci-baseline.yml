@@ -3,6 +3,8 @@ name: LHCI Baseline
 on:
   push:
     branches: [develop, feat/lighthouse-action]
+    branches-ignore:
+      - feat/lighthouse-action
   workflow_dispatch:
 
 jobs:
