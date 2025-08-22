@@ -7,6 +7,9 @@ on:
 
 jobs:
   lighthouse-baseline:
+    strategy:
+      matrix:
+        formFactor: [mobile, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,12 +37,13 @@ jobs:
           npx puppeteer browsers install chrome
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
-      - name: Run Lighthouse CI
+      - name: Run Lighthouse CI (${{ matrix.formFactor }})
         run: |
           npx lhci autorun \
             --config=.github/lighthouserc.json \
             --collect.settings.chromePath="$CHROME_PATH"
         env:
+          LHCI_COLLECT__SETTINGS__PRESET: ${{ matrix.formFactor }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
@@ -50,5 +54,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-baseline-reports
+          name: lighthouse-baseline-reports-${{ matrix.formFactor }}
           path: .lighthouseci
