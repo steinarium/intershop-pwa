@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - feat/lighthouse-action
+    branches-ignore:
+      - feat/lighthouse-action
   workflow_dispatch:
 
 jobs:

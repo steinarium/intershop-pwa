@@ -14,12 +14,14 @@
         ]
       },
       "url": [
+        "http://localhost:4200/home",
         "http://localhost:4200/login",
-        "http://localhost:4200/account",
-        "http://localhost:4200/account/orders",
-        "http://localhost:4200/",
-        "http://localhost:4200/basket",
-        "http://localhost:4200/computers/tablets/microsoft/microsoft-surface-book-2-256gb-13.5-prd201807231-01-ctgComputers.897.897_Microsoft"
+        "http://localhost:4200/computers-ctgComputers",
+        "http://localhost:4200/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151",
+        "http://localhost:4200/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151",
+        "http://localhost:4200/quick-order",
+        "http://localhost:4200/page/page.helpdesk.pagelet2-Page",
+        "http://localhost:4200/page/page.demodisclaimer"
       ],
       "settings": {
         "preset": "desktop"
