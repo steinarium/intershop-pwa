@@ -37,22 +37,18 @@ jobs:
 
       - name: Install Lighthouse CI + Puppeteer
         run: |
-          npm install -D @lhci/cli@0.13.x puppeteer
-          npx puppeteer browsers install chrome
+          npm install -D @lhci/cli@0.13.x
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
       - name: Run Lighthouse CI (${{ matrix.formFactor }})
         run: |
           npx lhci autorun \
-            --config=.github/lighthouserc.json \
-            --collect.settings.chromePath="$CHROME_PATH"
+            --config=.github/lighthouserc.json
         env:
           LHCI_COLLECT__SETTINGS__PRESET: ${{ matrix.preset }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
-          LIGHTHOUSE_TEST_EMAIL: ${{ secrets.LIGHTHOUSE_TEST_EMAIL }}
-          LIGHTHOUSE_TEST_PASSWORD: ${{ secrets.LIGHTHOUSE_TEST_PASSWORD }}
 
       - name: Upload Lighthouse reports
         if: always()
