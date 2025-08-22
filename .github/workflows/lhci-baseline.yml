@@ -9,7 +9,11 @@ jobs:
   lighthouse-baseline:
     strategy:
       matrix:
-        formFactor: [mobile, desktop]
+        include:
+          - formFactor: mobile
+            preset: perf
+          - formFactor: desktop
+            preset: desktop
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +47,7 @@ jobs:
             --config=.github/lighthouserc.json \
             --collect.settings.chromePath="$CHROME_PATH"
         env:
-          LHCI_COLLECT__SETTINGS__PRESET: ${{ matrix.formFactor }}
+          LHCI_COLLECT__SETTINGS__PRESET: ${{ matrix.preset }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
