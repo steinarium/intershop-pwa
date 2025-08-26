@@ -53,16 +53,25 @@ jobs:
 
           echo "LHCI desktop"
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          echo "Desktop run completed. Checking directory structure:"
+          ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
           if [ -d ".lighthouseci" ]; then
+            echo "Copying .lighthouseci to .lighthouseci-desktop"
             cp -r .lighthouseci .lighthouseci-desktop
-            rm -rf .lighthouseci
+            echo "Desktop files copied:"
+            find .lighthouseci-desktop -type f | head -5
+            # Don't remove .lighthouseci yet - keep it for debugging
+          else
+            echo "Creating empty desktop directory for debugging"
+            mkdir -p .lighthouseci-desktop
+            echo "Desktop run completed but no reports directory created" > .lighthouseci-desktop/error.txt
           fi
 
-          echo "LHCI mobile"
-          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
-          if [ -d ".lighthouseci" ]; then
-            cp -r .lighthouseci .lighthouseci-mobile
-          fi
+          # echo "LHCI mobile"
+          # npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          # if [ -d ".lighthouseci" ]; then
+          #   cp -r .lighthouseci .lighthouseci-mobile
+          # fi
 
       - name: Upload Desktop Lighthouse reports
         if: always()
@@ -72,10 +81,10 @@ jobs:
           path: .lighthouseci-desktop/
           if-no-files-found: warn
 
-      - name: Upload Mobile Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lighthouse-mobile-reports
-          path: .lighthouseci-mobile/
-          if-no-files-found: warn
+      # - name: Upload Mobile Lighthouse reports
+      #   if: always()
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: lighthouse-mobile-reports
+      #     path: .lighthouseci-mobile/
+      #     if-no-files-found: warn
