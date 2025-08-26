@@ -23,8 +23,34 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
+      - name: Configure npm for reliability
+        run: |
+          npm config set fetch-retries 5
+          npm config set fetch-retry-mintimeout 20000
+          npm config set fetch-retry-maxtimeout 120000
+
       - name: Install deps
-        run: npm ci
+        run: |
+          MAX_RETRIES=3
+          RETRY_COUNT=0
+
+          while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+            echo "Attempt $(($RETRY_COUNT+1)) of $MAX_RETRIES to run npm ci"
+            if npm ci; then
+              echo "npm ci succeeded"
+              exit 0
+            else
+              RETRY_COUNT=$(($RETRY_COUNT+1))
+              if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+                WAIT_TIME=$(( 30 * (2 ** $RETRY_COUNT) ))
+                echo "npm ci failed, waiting $WAIT_TIME seconds before retry..."
+                sleep $WAIT_TIME
+              else
+                echo "npm ci failed after $MAX_RETRIES attempts"
+                exit 1
+              fi
+            fi
+          done
 
       - name: Build
         run: npm run build
