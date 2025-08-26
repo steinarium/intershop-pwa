@@ -57,11 +57,15 @@ jobs:
           done
 
           echo "LHCI desktop (preset=desktop)"
-          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          npx lhci autorun \
+            --config=.github/lighthouse/desktop.lighthouserc.json \
+            --collect.chromePath="$CHROME_PATH" \
           mv .lighthouseci .lighthouseci-desktop
 
           echo "LHCI mobile (preset=perf)"
-          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          npx lhci autorun \
+            --config=.github/lighthouse/mobile.lighthouserc.json \
+            --collect.chromePath="$CHROME_PATH" \
           mv .lighthouseci .lighthouseci-mobile
 
       - name: Upload Lighthouse reports

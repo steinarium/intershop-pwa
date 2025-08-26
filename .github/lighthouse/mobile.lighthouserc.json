@@ -15,13 +15,7 @@
       "settings": {
         "preset": "perf"
       },
-      "chromeFlags": [
-        "--headless=new",
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-gpu",
-        "--disable-dev-shm-usage"
-      ]
+      "chromeFlags": "--headless=new --no-sandbox --disable-setuid-sandbox --disable-gpu --disable-dev-shm-usage"
     },
     "assert": {
       "assertions": {
