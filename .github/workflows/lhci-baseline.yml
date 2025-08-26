@@ -23,15 +23,6 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
-      - name: Configure npm (retries and timeouts)
-        run: |
-          npm config set registry https://registry.npmjs.org/
-          npm config set fetch-retries 5
-          npm config set fetch-retry-maxtimeout 120000
-          npm config set fetch-retry-mintimeout 20000
-          npm config set fetch-timeout 120000
-          npm config set network-concurrency 1
-
       - name: Install deps
         run: |
           for i in 1 2 3; do
