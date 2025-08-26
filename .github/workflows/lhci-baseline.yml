@@ -88,6 +88,17 @@ jobs:
           echo "Files in lighthouse-desktop-reports:"
           ls -la lighthouse-desktop-reports/ || echo "Directory not found"
 
+          echo "LHCI mobile"
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          echo "Mobile run completed. Checking directory structure:"
+          ls -la .lighthouseci/ || echo "No .lighthouseci directory found"
+
+          mkdir -p lighthouse-mobile-reports
+          cp -r .lighthouseci/* lighthouse-mobile-reports/ || echo "No files to copy"
+
+          echo "Files in lighthouse-desktop-reports:"
+          ls -la lighthouse-desktop-reports/ || echo "Directory not found"
+
       - name: Upload Desktop Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,10 +107,10 @@ jobs:
           path: lighthouse-desktop-reports/
           if-no-files-found: warn
 
-      # - name: Upload Mobile Lighthouse reports
-      #   if: always()
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: lighthouse-mobile-reports
-      #     path: .lighthouseci-mobile/
-      #     if-no-files-found: warn
+      - name: Upload Mobile Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-mobile-reports
+          path: lighthouseci-mobile/
+          if-no-files-found: warn
