@@ -12,8 +12,7 @@
         "http://localhost:4200/page/page.helpdesk.pagelet2-Page",
         "http://localhost:4200/page/page.demodisclaimer"
       ],
-      "settings": { "preset": "desktop" },
-      "chromeFlags": "--headless=new --no-sandbox --disable-setuid-sandbox --disable-gpu --disable-dev-shm-usage"
+      "settings": { "preset": "desktop" }
     },
     "assert": {
       "assertions": {
