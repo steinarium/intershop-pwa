@@ -24,13 +24,7 @@ jobs:
           install-dependencies: true
 
       - name: Install deps
-        run: |
-          for i in 1 2 3; do
-            npm ci --no-audit --no-fund --prefer-offline && break || {
-              echo "npm ci failed (attempt $i). Retrying in $((i*10))s...";
-              sleep $((i*10));
-            }
-          done
+        run: npm ci
 
       - name: Build
         run: npm run build
@@ -40,32 +34,31 @@ jobs:
           npm install -D @lhci/cli@0.13.x
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
-      - name: Run Lighthouse CI (mobile + desktop sequentially, single server)
+      - name: Run Lighthouse CI (desktop + mobile, ein Server)
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
+          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          LHCI_COLLECT__CHROME_FLAGS: --headless=new --no-sandbox --disable-setuid-sandbox --disable-gpu --disable-dev-shm-usage
         run: |
           set -euo pipefail
+
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
           trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
 
           echo "Waiting for http://localhost:4200/home ..."
-          for i in {1..120}; do
+          for i in {1..180}; do
             curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
           done
 
-          echo "LHCI desktop (preset=desktop)"
-          npx lhci autorun \
-            --config=.github/lighthouse/desktop.lighthouserc.json \
-            --collect.chromePath="$CHROME_PATH" \
+          echo "LHCI desktop"
+          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mv .lighthouseci .lighthouseci-desktop
 
-          echo "LHCI mobile (preset=perf)"
-          npx lhci autorun \
-            --config=.github/lighthouse/mobile.lighthouserc.json \
-            --collect.chromePath="$CHROME_PATH" \
+          echo "LHCI mobile"
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
           mv .lighthouseci .lighthouseci-mobile
 
       - name: Upload Lighthouse reports
@@ -74,5 +67,5 @@ jobs:
         with:
           name: lighthouse-baseline-reports
           path: |
-            .lighthouseci-mobile
             .lighthouseci-desktop
+            .lighthouseci-mobile
