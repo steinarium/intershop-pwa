@@ -12,7 +12,10 @@
         "http://localhost:4200/page/page.helpdesk.pagelet2-Page",
         "http://localhost:4200/page/page.demodisclaimer"
       ],
-      "settings": { "preset": "desktop" }
+      "settings": {
+        "preset": "desktop",
+        "chromeFlags": "--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage --disable-gpu --headless=new --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"
+      }
     },
     "assert": {
       "assertions": {
