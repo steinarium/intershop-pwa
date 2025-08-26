@@ -29,9 +29,8 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Install Lighthouse CI
+      - name: Setup Chrome path
         run: |
-          npm install -D @lhci/cli@0.13.x
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
       - name: Run Lighthouse CI (desktop + mobile)
