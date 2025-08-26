@@ -7,13 +7,6 @@ on:
 
 jobs:
   lighthouse-baseline:
-    strategy:
-      matrix:
-        include:
-          - formFactor: mobile
-            preset: perf
-          - formFactor: desktop
-            preset: desktop
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.17.1
+          cache: npm
 
       - name: Setup Chrome
         id: chrome
@@ -29,30 +23,61 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
+      - name: Configure npm (retries and timeouts)
+        run: |
+          npm config set registry https://registry.npmjs.org/
+          npm config set fetch-retries 5
+          npm config set fetch-retry-maxtimeout 120000
+          npm config set fetch-retry-mintimeout 20000
+          npm config set fetch-timeout 120000
+          npm config set network-concurrency 1
+
       - name: Install deps
-        run: npm ci
+        run: |
+          for i in 1 2 3; do
+            npm ci --no-audit --no-fund --prefer-offline && break || {
+              echo "npm ci failed (attempt $i). Retrying in $((i*10))s...";
+              sleep $((i*10));
+            }
+          done
 
       - name: Build
         run: npm run build
 
-      - name: Install Lighthouse CI + Puppeteer
+      - name: Install Lighthouse CI
         run: |
           npm install -D @lhci/cli@0.13.x
           echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
-      - name: Run Lighthouse CI (${{ matrix.formFactor }})
-        run: |
-          npx lhci autorun \
-            --config=.github/lighthouserc.json
+      - name: Run Lighthouse CI (mobile + desktop sequentially, single server)
         env:
-          LHCI_COLLECT__SETTINGS__PRESET: ${{ matrix.preset }}
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
+        run: |
+          set -euo pipefail
+          npm run serve -- --host 0.0.0.0 &
+          SERVER_PID=$!
+          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
+
+          echo "Waiting for http://localhost:4200/home ..."
+          for i in {1..120}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
+          done
+
+          echo "LHCI mobile (preset=perf)"
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          mv .lighthouseci .lighthouseci-mobile
+
+          echo "LHCI desktop (preset=desktop)"
+          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          mv .lighthouseci .lighthouseci-desktop
 
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-baseline-reports-${{ matrix.formFactor }}
-          path: .lighthouseci
+          name: lighthouse-baseline-reports
+          path: |
+            .lighthouseci-mobile
+            .lighthouseci-desktop

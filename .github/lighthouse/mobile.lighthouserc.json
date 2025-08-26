@@ -2,7 +2,6 @@
   "ci": {
     "collect": {
       "numberOfRuns": 1,
-      "startServerCommand": "npm run serve -- --host 0.0.0.0",
       "url": [
         "http://localhost:4200/home",
         "http://localhost:4200/login",
@@ -13,7 +12,9 @@
         "http://localhost:4200/page/page.helpdesk.pagelet2-Page",
         "http://localhost:4200/page/page.demodisclaimer"
       ],
-      "settings": {},
+      "settings": {
+        "preset": "perf"
+      },
       "chromeFlags": [
         "--headless=new",
         "--no-sandbox",
