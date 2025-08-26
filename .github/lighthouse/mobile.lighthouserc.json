@@ -29,6 +29,9 @@
         "maskable-icon": "off"
       }
     },
-    "upload": { "target": "temporary-public-storage" }
+    "upload": {
+      "target": "temporary-public-storage",
+      "outputDir": ".lighthouseci"
+    }
   }
 }
