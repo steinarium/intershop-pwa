@@ -56,13 +56,13 @@ jobs:
             curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
           done
 
-          echo "LHCI mobile (preset=perf)"
-          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
-          mv .lighthouseci .lighthouseci-mobile
-
           echo "LHCI desktop (preset=desktop)"
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mv .lighthouseci .lighthouseci-desktop
+
+          echo "LHCI mobile (preset=perf)"
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          mv .lighthouseci .lighthouseci-mobile
 
       - name: Upload Lighthouse reports
         if: always()
