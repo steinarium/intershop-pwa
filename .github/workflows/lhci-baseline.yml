@@ -113,5 +113,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lighthouse-mobile-reports
-          path: lighthouseci-mobile-reports/
+          path: lighthouse-mobile-reports/
           if-no-files-found: warn
