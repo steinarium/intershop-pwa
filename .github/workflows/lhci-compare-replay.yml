@@ -1,0 +1,98 @@
+name: LHCI Compare Replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_branch:
+        description: Baseline branch (produces lighthouse-*-reports artifacts)
+        required: true
+        default: develop
+        type: string
+      compare_commit:
+        description: Commit SHA of the compare workflow run (preferred)
+        required: false
+        type: string
+      compare_run_number:
+        description: Run number of the compare workflow (alternative to commit)
+        required: false
+        type: string
+      aggregate:
+        description: Aggregation across runs per URL (median|mean|min|max)
+        required: true
+        default: median
+        type: choice
+        options: [median, mean, min, max]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Install dependencies (for compare script)
+        run: npm ci --omit=optional
+
+      - name: Download baseline desktop artifact (from baseline workflow)
+        id: dl-baseline-desktop
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: ${{ inputs.baseline_branch }}
+          name: lighthouse-desktop-reports
+          path: baseline-desktop
+          if_no_artifact_found: warn
+
+      - name: Download baseline mobile artifact (from baseline workflow)
+        id: dl-baseline-mobile
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: ${{ inputs.baseline_branch }}
+          name: lighthouse-mobile-reports
+          path: baseline-mobile
+          if_no_artifact_found: warn
+
+      - name: Download current lighthouse reports (from compare workflow)
+        id: dl-current
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-compare.yml
+          commit: ${{ inputs.compare_commit }}
+          run_number: ${{ inputs.compare_commit == '' && inputs.compare_run_number || '' }}
+          name: current-lighthouse-reports
+          path: current
+          if_no_artifact_found: error
+
+      - name: Inspect downloaded folders
+        run: |
+          echo "::group::baseline-desktop" && ls -laR baseline-desktop || true && echo "::endgroup::"
+          echo "::group::baseline-mobile"  && ls -laR baseline-mobile  || true && echo "::endgroup::"
+          echo "::group::current"          && ls -laR current          || true && echo "::endgroup::"
+
+      - name: Run compare script (artifact replay)
+        run: |
+          node .github/scripts/lighthouse/lhci-compare.js \
+            --aggregate='${{ inputs.aggregate }}' \
+            --baseline-desktop baseline-desktop \
+            --baseline-mobile  baseline-mobile \
+            --current-desktop  current/current-lighthouse-reports/current-desktop \
+            --current-mobile   current/current-lighthouse-reports/current-mobile \
+            --out lhci-comparison.md
+
+      - name: Upload comparison result
+        uses: actions/upload-artifact@v4
+        with:
+          name: lhci-comparison
+          path: lhci-comparison.md
+          retention-days: 14
