@@ -16,6 +16,7 @@ on:
         default: develop
 
 permissions:
+  actions: read
   contents: read
   pull-requests: write
 
@@ -83,6 +84,7 @@ jobs:
           branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
           name: lighthouse-desktop-reports
           path: baseline-desktop
+          if_no_artifact_found: warn
 
       - name: Download baseline mobile artifact (develop)
         uses: dawidd6/action-download-artifact@v6
@@ -91,6 +93,7 @@ jobs:
           branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
           name: lighthouse-mobile-reports
           path: baseline-mobile
+          if_no_artifact_found: warn
 
       - name: Fallback download baseline desktop (PR head branch)
         if: github.event_name == 'pull_request'
