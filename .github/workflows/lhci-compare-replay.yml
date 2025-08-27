@@ -10,6 +10,11 @@ on:
         required: true
         default: develop
         type: string
+      compare_branch:
+        description: Branch where the compare workflow ran
+        required: true
+        default: feat/lighthouse-action
+        type: string
       compare_commit:
         description: Commit SHA of the compare workflow run (preferred)
         required: false
@@ -70,8 +75,10 @@ jobs:
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-compare.yml
+          # Filters: commit > run_number > branch
           commit: ${{ inputs.compare_commit }}
           run_number: ${{ inputs.compare_commit == '' && inputs.compare_run_number || '' }}
+          branch: ${{ inputs.compare_branch }}
           name: current-lighthouse-reports
           path: current
           if_no_artifact_found: error
