@@ -3,6 +3,13 @@ name: LHCI Compare
 on:
   push:
     branches: [feat/lighthouse-action]
+  pull_request:
+    branches: [feat/lighthouse-action]
+  workflow_dispatch:
+    inputs:
+      issue-number:
+        description: 'PR number to comment on'
+        required: false
 
 permissions:
   contents: read
@@ -40,6 +47,8 @@ jobs:
 
       - name: Run Lighthouse CI (desktop + mobile)
         env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
