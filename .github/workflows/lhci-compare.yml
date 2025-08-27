@@ -1,7 +1,7 @@
 name: LHCI Compare
 
 on:
-  pull_request:
+  push:
     branches: [feat/lighthouse-action]
 
 permissions:
