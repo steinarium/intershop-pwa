@@ -38,59 +38,20 @@ jobs:
           chrome-version: stable
           install-dependencies: true
 
-      - name: Configure npm for reliability
-        run: |
-          npm config set fetch-retries 5
-          npm config set fetch-retry-mintimeout 20000
-          npm config set fetch-retry-maxtimeout 120000
-
-      - name: Install deps
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Run Lighthouse CI (desktop + mobile)
-        env:
-          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
-          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LHCI_BASE_ORIGIN: http://localhost:4200
-          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: |
-          set -euo pipefail
-
-          npm run serve -- --host 0.0.0.0 &
-          SERVER_PID=$!
-          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
-
-          echo "Waiting for http://localhost:4200/home ..."
-          for i in {1..180}; do
-            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
-          done
-
-          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
-          mkdir -p current-desktop
-          cp -r .lighthouseci/* current-desktop/ || true
-
-          rm -rf .lighthouseci
-          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
-          mkdir -p current-mobile
-          cp -r .lighthouseci/* current-mobile/ || true
-
-      - name: Download baseline desktop artifact (develop)
+      - name: Download baseline desktop artifact
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-baseline.yml
-          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
+          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
           name: lighthouse-desktop-reports
           path: baseline-desktop
           if_no_artifact_found: warn
 
-      - name: Download baseline mobile artifact (develop)
+      - name: Download baseline mobile artifact
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-baseline.yml
-          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
+          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || github.ref_name }}
           name: lighthouse-mobile-reports
           path: baseline-mobile
           if_no_artifact_found: warn
@@ -119,7 +80,6 @@ jobs:
         run: |
           set -euo pipefail
           has_json() { find "$1" -type f -name 'lhr-*.json' | grep -q .; }
-          # If primary baseline has no JSONs, but fallback has, use fallback
           if ! has_json baseline-desktop && [ -d baseline-desktop-fallback ]; then
             mkdir -p baseline-desktop
             cp -R baseline-desktop-fallback/** baseline-desktop/ 2>/dev/null || true
@@ -130,6 +90,48 @@ jobs:
           fi
           echo "::group::Inspect baseline-desktop"; ls -laR baseline-desktop || true; echo "::endgroup::"
           echo "::group::Inspect baseline-mobile";  ls -laR baseline-mobile  || true; echo "::endgroup::"
+
+      - name: Debug baseline branch resolution
+        run: |
+          echo "event_name=${{ github.event_name }}"
+          echo "ref_name=${{ github.ref_name }}"
+          echo "base_ref=${{ github.base_ref }}"
+          echo "head_ref=${{ github.head_ref }}"
+          echo "inputs.baseline_branch=${{ inputs.baseline_branch }}"
+
+      # AB HIER ERST DER „TEURE“ TEIL
+      - name: Configure npm for reliability
+        run: |
+          npm config set fetch-retries 5
+          npm config set fetch-retry-mintimeout 20000
+          npm config set fetch-retry-maxtimeout 120000
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Lighthouse CI (desktop + mobile)
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LHCI_BASE_ORIGIN: http://localhost:4200
+          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+          npm run serve -- --host 0.0.0.0 &
+          SERVER_PID=$!
+          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
+          echo "Waiting for http://localhost:4200/home ..."
+          for i in {1..180}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
+          done
+          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true
+          rm -rf .lighthouseci
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          mkdir -p current-mobile && cp -r .lighthouseci/* current-mobile/ || true
 
       - name: Generate comparison markdown
         run: |
