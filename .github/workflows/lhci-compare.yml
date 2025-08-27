@@ -1,0 +1,107 @@
+name: LHCI Compare
+
+on:
+  pull_request:
+    branches: [feat/lighthouse-action]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lighthouse-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.1
+          cache: npm
+
+      - name: Setup Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Configure npm for reliability
+        run: |
+          npm config set fetch-retries 5
+          npm config set fetch-retry-mintimeout 20000
+          npm config set fetch-retry-maxtimeout 120000
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Lighthouse CI (desktop + mobile)
+        env:
+          LHCI_BASE_ORIGIN: http://localhost:4200
+          LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+
+          npm run serve -- --host 0.0.0.0 &
+          SERVER_PID=$!
+          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
+
+          echo "Waiting for http://localhost:4200/home ..."
+          for i in {1..180}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
+          done
+
+          npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
+          mkdir -p current-desktop
+          cp -r .lighthouseci/* current-desktop/ || true
+
+          rm -rf .lighthouseci
+          npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
+          mkdir -p current-mobile
+          cp -r .lighthouseci/* current-mobile/ || true
+
+      - name: Download baseline desktop artifact (develop)
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: develop
+          name: lighthouse-desktop-reports
+          path: baseline-desktop
+
+      - name: Download baseline mobile artifact (develop)
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: develop
+          name: lighthouse-mobile-reports
+          path: baseline-mobile
+
+      - name: Generate comparison markdown
+        run: |
+          node .github/scripts/lighthouse/lhci-compare.js \
+            --aggregate=median \
+            --baseline-desktop baseline-desktop \
+            --current-desktop current-desktop \
+            --baseline-mobile baseline-mobile \
+            --current-mobile current-mobile \
+            --out lhci-comparison.md
+
+      - name: Upload current Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current-lighthouse-reports
+          path: |
+            current-desktop/
+            current-mobile/
+          if-no-files-found: warn
+
+      - name: Comment results on PR
+        if: github.event_name == 'pull_request'
+        uses: peter-evans/create-or-update-comment@v4
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body-file: lhci-comparison.md
