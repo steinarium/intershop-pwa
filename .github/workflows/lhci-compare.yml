@@ -10,6 +10,10 @@ on:
       issue-number:
         description: 'PR number to comment on'
         required: false
+      baseline_branch:
+        description: 'Branch to fetch baseline artifacts from'
+        required: false
+        default: develop
 
 permissions:
   contents: read
@@ -76,7 +80,7 @@ jobs:
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-baseline.yml
-          branch: develop
+          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
           name: lighthouse-desktop-reports
           path: baseline-desktop
 
@@ -84,9 +88,45 @@ jobs:
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-baseline.yml
-          branch: develop
+          branch: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_branch || (github.event_name == 'pull_request' && github.base_ref) || 'develop' }}
           name: lighthouse-mobile-reports
           path: baseline-mobile
+
+      - name: Fallback download baseline desktop (PR head branch)
+        if: github.event_name == 'pull_request'
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: ${{ github.head_ref }}
+          name: lighthouse-desktop-reports
+          path: baseline-desktop-fallback
+          if_no_artifact_found: warn
+
+      - name: Fallback download baseline mobile (PR head branch)
+        if: github.event_name == 'pull_request'
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: lhci-baseline.yml
+          branch: ${{ github.head_ref }}
+          name: lighthouse-mobile-reports
+          path: baseline-mobile-fallback
+          if_no_artifact_found: warn
+
+      - name: Normalize baseline folders (prefer base branch, fallback to head)
+        run: |
+          set -euo pipefail
+          has_json() { find "$1" -type f -name 'lhr-*.json' | grep -q .; }
+          # If primary baseline has no JSONs, but fallback has, use fallback
+          if ! has_json baseline-desktop && [ -d baseline-desktop-fallback ]; then
+            mkdir -p baseline-desktop
+            cp -R baseline-desktop-fallback/** baseline-desktop/ 2>/dev/null || true
+          fi
+          if ! has_json baseline-mobile && [ -d baseline-mobile-fallback ]; then
+            mkdir -p baseline-mobile
+            cp -R baseline-mobile-fallback/** baseline-mobile/ 2>/dev/null || true
+          fi
+          echo "::group::Inspect baseline-desktop"; ls -laR baseline-desktop || true; echo "::endgroup::"
+          echo "::group::Inspect baseline-mobile";  ls -laR baseline-mobile  || true; echo "::endgroup::"
 
       - name: Generate comparison markdown
         run: |
