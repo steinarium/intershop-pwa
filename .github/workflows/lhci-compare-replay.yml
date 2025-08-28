@@ -129,9 +129,9 @@ jobs:
           echo "prnum=$pr" >> $GITHUB_OUTPUT
           echo "Resolved PRNUM: ${pr:-none}"
 
-      - name: Comment results on PR
-        if: ${{ steps.resolve-pr.outputs.prnum != '' }}
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          issue-number: ${{ steps.resolve-pr.outputs.prnum }}
-          body-file: lhci-comparison.md
+      # - name: Comment results on PR
+      #   if: ${{ steps.resolve-pr.outputs.prnum != '' }}
+      #   uses: peter-evans/create-or-update-comment@v4
+      #   with:
+      #     issue-number: ${{ steps.resolve-pr.outputs.prnum }}
+      #     body-file: lhci-comparison.md
