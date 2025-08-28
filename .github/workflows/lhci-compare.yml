@@ -2,7 +2,7 @@ name: LHCI Compare
 
 on:
   push:
-    branches: [develop, feat/lighthouse-action]
+    branches: [develop]
   pull_request:
     branches: [develop]
   workflow_dispatch:
@@ -79,7 +79,6 @@ jobs:
           npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
           mkdir -p current-mobile && cp -r .lighthouseci/* current-mobile/ || true
 
-      # BASELINE ARTIFACTS NACH DEM COLLECT LADEN
       - name: Download baseline desktop artifact
         uses: dawidd6/action-download-artifact@v6
         with:

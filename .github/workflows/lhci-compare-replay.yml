@@ -3,6 +3,10 @@ name: LHCI Compare Replay
 on:
   workflow_dispatch:
     inputs:
+      issue-number:
+        description: PR number to comment on (optional)
+        required: false
+        type: string
       baseline_branch:
         description: Baseline branch (produces lighthouse-*-reports artifacts)
         required: true
@@ -31,6 +35,7 @@ on:
 permissions:
   actions: read
   contents: read
+  pull-requests: write
 
 jobs:
   replay:
@@ -73,7 +78,6 @@ jobs:
         uses: dawidd6/action-download-artifact@v6
         with:
           workflow: lhci-compare.yml
-          # Filters: commit > run_number > branch
           commit: ${{ inputs.compare_commit }}
           run_number: ${{ inputs.compare_commit == '' && inputs.compare_run_number || '' }}
           branch: ${{ inputs.compare_branch }}
@@ -103,3 +107,29 @@ jobs:
           name: lhci-comparison
           path: lhci-comparison.md
           retention-days: 14
+
+      - name: Find Pull Request for compare branch
+        id: find-pr
+        uses: juliangruber/find-pull-request-action@v1
+        with:
+          branch: ${{ inputs.compare_branch }}
+
+      - name: Resolve PR number (unified)
+        id: resolve-pr
+        run: |
+          pr=""
+          if [ -n "${{ inputs['issue-number'] }}" ]; then
+            pr="${{ inputs['issue-number'] }}"
+          fi
+          if [ -z "$pr" ] && [ -n "${{ steps.find-pr.outputs.number }}" ]; then
+            pr="${{ steps.find-pr.outputs.number }}"
+          fi
+          echo "prnum=$pr" >> $GITHUB_OUTPUT
+          echo "Resolved PRNUM: ${pr:-none}"
+
+      - name: Comment results on PR
+        if: ${{ steps.resolve-pr.outputs.prnum != '' }}
+        uses: peter-evans/create-or-update-comment@v4
+        with:
+          issue-number: ${{ steps.resolve-pr.outputs.prnum }}
+          body-file: lhci-comparison.md
