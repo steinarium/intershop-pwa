@@ -150,12 +150,13 @@ jobs:
             if (!prnum) prnum = await prFromCommit(compareCommit);
             if (!prnum) prnum = await prFromRunNumber(compareRunNumber);
 
-            core.setOutput('prnum', prnum);
             core.info(`Resolved PRNUM: ${prnum || 'none'}`);
+            return prnum;
+          result-encoding: string
 
       - name: Comment results on PR
-        if: ${{ steps.resolve-pr.outputs.prnum != '' }}
+        if: ${{ steps.resolve-pr.outputs.result != '' }}
         uses: peter-evans/create-or-update-comment@v4
         with:
-          issue-number: ${{ steps.resolve-pr.outputs.prnum }}
+          issue-number: ${{ steps.resolve-pr.outputs.result }}
           body-file: lhci-comparison.md
