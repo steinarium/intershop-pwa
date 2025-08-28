@@ -152,32 +152,22 @@ jobs:
             current-mobile/
           if-no-files-found: warn
 
-      - name: Find Pull Request (push/dispatch)
-        if: github.event_name != 'pull_request'
-        id: find-pr
-        uses: juliangruber/find-pull-request-action@v1
-        with:
-          branch: ${{ github.ref_name }}
-
-      - name: Resolve PR number (unified)
+      - name: Resolve PR number (by input/commit/run)
         id: resolve-pr
-        run: |
-          pr=""
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pr="${{ github.event.pull_request.number }}"
-          fi
-          if [ -z "$pr" ] && [ -n "${{ inputs['issue-number'] }}" ]; then
-            pr="${{ inputs['issue-number'] }}"
-          fi
-          if [ -z "$pr" ] && [ -n "${{ steps.find-pr.outputs.number }}" ]; then
-            pr="${{ steps.find-pr.outputs.number }}"
-          fi
-          echo "prnum=$pr" >> $GITHUB_OUTPUT
-          echo "Resolved PRNUM: ${pr:-none}"
+        uses: actions/github-script@v7
+        env:
+          ISSUE_NUMBER: ${{ inputs['issue-number'] }}
+          COMPARE_COMMIT: ${{ github.sha }}
+          COMPARE_RUN_NUMBER: ''
+        with:
+          script: |
+            const run = require('./.github/scripts/lighthouse/resolve-pr.js');
+            return run({ github, context, core });
+          result-encoding: string
 
       - name: Comment results on PR
-        if: ${{ steps.resolve-pr.outputs.prnum != '' }}
+        if: ${{ steps.resolve-pr.outputs.result != '' }}
         uses: peter-evans/create-or-update-comment@v4
         with:
-          issue-number: ${{ steps.resolve-pr.outputs.prnum }}
+          issue-number: ${{ steps.resolve-pr.outputs.result }}
           body-file: lhci-comparison.md
