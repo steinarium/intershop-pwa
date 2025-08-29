@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "numberOfRuns": 1,
+      "numberOfRuns": 5,
       "url": [
         "http://localhost:4200/home",
         "http://localhost:4200/computers-ctgComputers",
