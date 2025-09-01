@@ -177,6 +177,14 @@ function fmtDelta(curr, base) {
   return `${sign}${diff}`;
 }
 
+function deltaEmojiFrom(curr, base) {
+  if (typeof curr !== 'number' || typeof base !== 'number') return '';
+  const diff = curr - base;
+  if (diff > 0) return '🟩';
+  if (diff < 0) return '🟥';
+  return '🟨';
+}
+
 function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
   const baselineLabel = labels?.baseline || 'Baseline';
   const currentLabel = labels?.current || 'Current';
@@ -211,10 +219,10 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
       pageLabel(u),
       `${colorEmoji(dBase)} ${fmt(dBase)}`.trim(),
       `${colorEmoji(dCurr)} ${fmt(dCurr)}`.trim(),
-      fmtDelta(dCurr, dBase),
+      `${deltaEmojiFrom(dCurr, dBase)} ${fmtDelta(dCurr, dBase)}`.trim(),
       `${colorEmoji(mBase)} ${fmt(mBase)}`.trim(),
       `${colorEmoji(mCurr)} ${fmt(mCurr)}`.trim(),
-      fmtDelta(mCurr, mBase),
+      `${deltaEmojiFrom(mCurr, mBase)} ${fmtDelta(mCurr, mBase)}`.trim(),
     ];
     md += `| ${row.join(' | ')} |\n`;
   }

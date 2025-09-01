@@ -1,9 +1,0 @@
-{
-  "http://localhost:4200/home": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214873024-10851.report.html",
-  "http://localhost:4200/computers-ctgComputers": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214873507-61480.report.html",
-  "http://localhost:4200/computers/notebooks-and-pcs/notebooks-ctgComputers.1835.151": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214873932-82828.report.html",
-  "http://localhost:4200/computers/notebooks-and-pcs/notebooks/microsoft-surface-book-2-256gb-152-prd201807231-04-ctgComputers.1835.151": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214874241-10154.report.html",
-  "http://localhost:4200/quick-order": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214874700-45536.report.html",
-  "http://localhost:4200/page/page.helpdesk.pagelet2-Page": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214874925-79339.report.html",
-  "http://localhost:4200/page/page.demodisclaimer": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1756214875308-97477.report.html"
-}
