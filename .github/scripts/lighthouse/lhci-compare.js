@@ -102,6 +102,113 @@ function collectScores(dir, aggregate = 'median') {
   return global;
 }
 
+function collectScoresPerUrl(dir, aggregate = 'median') {
+  if (!dir || !fs.existsSync(dir)) return [];
+  const files = fs.statSync(dir).isDirectory()
+    ? collectFilesRec(dir)
+    : /^lhr-.*\.json$/i.test(path.basename(dir))
+    ? [dir]
+    : [];
+  if (!files.length) return [];
+
+  const perUrlCatRuns = new Map();
+
+  for (const f of files) {
+    const report = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const url = report.requestedUrl || report.finalDisplayedUrl || report.finalUrl || 'unknown';
+    const cats = report.categories || {};
+    if (!perUrlCatRuns.has(url)) perUrlCatRuns.set(url, {});
+    const catRuns = perUrlCatRuns.get(url);
+
+    for (const [k, v] of Object.entries(cats)) {
+      const score = typeof v.score === 'number' ? v.score * 100 : undefined;
+      if (typeof score === 'number') {
+        catRuns[k] = catRuns[k] || [];
+        catRuns[k].push(score);
+      }
+    }
+  }
+
+  const perUrlAgg = [];
+  for (const [url, catRuns] of perUrlCatRuns.entries()) {
+    const aggCats = {};
+    for (const [k, arr] of Object.entries(catRuns)) {
+      const val = agg(arr, aggregate);
+      if (typeof val === 'number') aggCats[k] = Math.round(val);
+    }
+    perUrlAgg.push({ url, cats: aggCats });
+  }
+
+  // stable sort by url for consistent output
+  perUrlAgg.sort((a, b) => (a.url > b.url ? 1 : a.url < b.url ? -1 : 0));
+  return perUrlAgg;
+}
+
+function normalizeUrl(u) {
+  try {
+    const { pathname } = new URL(u);
+    return pathname.replace(/\/$/, '') || '/';
+  } catch {
+    return (u || '').replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0] || u;
+  }
+}
+
+function pageLabel(u) {
+  const p = normalizeUrl(u);
+  if (p === '/' || p === '/home') return 'Homepage';
+  return p || u || 'unknown';
+}
+
+function colorEmoji(score) {
+  if (typeof score !== 'number') return '';
+  if (score >= 90) return '🟩';
+  if (score >= 50) return '🟨';
+  return '🟥';
+}
+
+function fmt(score) {
+  return typeof score === 'number' ? `${score}%` : '-';
+}
+
+function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
+  const baselineLabel = labels?.baseline || 'Baseline';
+  const currentLabel = labels?.current || 'Current';
+
+  // index by normalized url for joining
+  const mapScores = list => {
+    const m = new Map();
+    for (const e of list || []) {
+      const perf = e.cats?.performance;
+      m.set(normalizeUrl(e.url), typeof perf === 'number' ? Math.round(perf) : undefined);
+    }
+    return m;
+  };
+
+  const dB = mapScores(deskBase);
+  const dC = mapScores(deskCurr);
+  const mB = mapScores(mobBase);
+  const mC = mapScores(mobCurr);
+
+  const urls = Array.from(new Set([...dB.keys(), ...dC.keys(), ...mB.keys(), ...mC.keys()])).sort();
+  if (!urls.length) return '';
+
+  let md = `### ${title}\n\n`;
+  md += `| Page | Desktop ${baselineLabel} | Desktop ${currentLabel} | Mobile ${baselineLabel} | Mobile ${currentLabel} |\n`;
+  md += `|---|---:|---:|---:|---:|\n`;
+  for (const u of urls) {
+    const row = [
+      pageLabel(u),
+      `${colorEmoji(dB.get(u))} ${fmt(dB.get(u))}`.trim(),
+      `${colorEmoji(dC.get(u))} ${fmt(dC.get(u))}`.trim(),
+      `${colorEmoji(mB.get(u))} ${fmt(mB.get(u))}`.trim(),
+      `${colorEmoji(mC.get(u))} ${fmt(mC.get(u))}`.trim(),
+    ];
+    md += `| ${row.join(' | ')} |\n`;
+  }
+  md += `\n`;
+  return md;
+}
+
 function renderTable(title, base, curr) {
   const order = ['performance', 'accessibility', 'best-practices', 'seo', 'pwa'];
   const allKeys = Array.from(new Set([...Object.keys(base || {}), ...Object.keys(curr || {})]));
@@ -141,9 +248,33 @@ function renderTable(title, base, curr) {
   const baselineMobile = collectScores(paths.baselineMobile, aggregate);
   const currentMobile = collectScores(paths.currentMobile, aggregate);
 
+  const perUrlBaselineDesktop = collectScoresPerUrl(paths.baselineDesktop, aggregate);
+  const perUrlCurrentDesktop = collectScoresPerUrl(paths.currentDesktop, aggregate);
+  const perUrlBaselineMobile = collectScoresPerUrl(paths.baselineMobile, aggregate);
+  const perUrlCurrentMobile = collectScoresPerUrl(paths.currentMobile, aggregate);
+
   const has = o => Object.keys(o || {}).length > 0;
+  const hasPerUrl = arr => Array.isArray(arr) && arr.length > 0;
 
   let body = '## Lighthouse Comparison\n\n';
+  if (
+    hasPerUrl(perUrlBaselineDesktop) ||
+    hasPerUrl(perUrlCurrentDesktop) ||
+    hasPerUrl(perUrlBaselineMobile) ||
+    hasPerUrl(perUrlCurrentMobile)
+  ) {
+    body += renderPerPagePerformanceTable(
+      'Per Page (Performance)',
+      perUrlBaselineDesktop,
+      perUrlCurrentDesktop,
+      perUrlBaselineMobile,
+      perUrlCurrentMobile,
+      {
+        baseline: 'Baseline',
+        current: 'Current',
+      }
+    );
+  }
   body +=
     has(baselineDesktop) || has(currentDesktop)
       ? renderTable('Desktop', baselineDesktop, currentDesktop)
