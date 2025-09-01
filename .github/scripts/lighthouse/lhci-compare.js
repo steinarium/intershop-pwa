@@ -170,6 +170,13 @@ function fmt(score) {
   return typeof score === 'number' ? `${score}%` : '-';
 }
 
+function fmtDelta(curr, base) {
+  if (typeof curr !== 'number' || typeof base !== 'number') return '-';
+  const diff = curr - base;
+  const sign = diff > 0 ? '+' : '';
+  return `${sign}${diff}`;
+}
+
 function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
   const baselineLabel = labels?.baseline || 'Baseline';
   const currentLabel = labels?.current || 'Current';
@@ -193,15 +200,21 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   if (!urls.length) return '';
 
   let md = `### ${title}\n\n`;
-  md += `| Page | Desktop ${baselineLabel} | Desktop ${currentLabel} | Mobile ${baselineLabel} | Mobile ${currentLabel} |\n`;
-  md += `|---|---:|---:|---:|---:|\n`;
+  md += `| Page | Desktop ${baselineLabel} | Desktop ${currentLabel} | Δ Desktop | Mobile ${baselineLabel} | Mobile ${currentLabel} | Δ Mobile |\n`;
+  md += `|---|---:|---:|---:|---:|---:|---:|\n`;
   for (const u of urls) {
+    const dBase = dB.get(u);
+    const dCurr = dC.get(u);
+    const mBase = mB.get(u);
+    const mCurr = mC.get(u);
     const row = [
       pageLabel(u),
-      `${colorEmoji(dB.get(u))} ${fmt(dB.get(u))}`.trim(),
-      `${colorEmoji(dC.get(u))} ${fmt(dC.get(u))}`.trim(),
-      `${colorEmoji(mB.get(u))} ${fmt(mB.get(u))}`.trim(),
-      `${colorEmoji(mC.get(u))} ${fmt(mC.get(u))}`.trim(),
+      `${colorEmoji(dBase)} ${fmt(dBase)}`.trim(),
+      `${colorEmoji(dCurr)} ${fmt(dCurr)}`.trim(),
+      fmtDelta(dCurr, dBase),
+      `${colorEmoji(mBase)} ${fmt(mBase)}`.trim(),
+      `${colorEmoji(mCurr)} ${fmt(mCurr)}`.trim(),
+      fmtDelta(mCurr, mBase),
     ];
     md += `| ${row.join(' | ')} |\n`;
   }
