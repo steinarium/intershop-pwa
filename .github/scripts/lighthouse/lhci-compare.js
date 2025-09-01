@@ -287,15 +287,9 @@ function renderTable(title, base, curr) {
         current: 'Current',
       }
     );
+  } else {
+    body += 'No page-level results found.\n\n';
   }
-  body +=
-    has(baselineDesktop) || has(currentDesktop)
-      ? renderTable('Desktop', baselineDesktop, currentDesktop)
-      : 'No desktop-results found.\n\n';
-  body +=
-    has(baselineMobile) || has(currentMobile)
-      ? renderTable('Mobile', baselineMobile, currentMobile)
-      : 'No mobile-results found.\n\n';
   body +=
     '> Detailed reports are available as workflow artifacts (baseline from the develop branch and current runs of this PR).\n';
 
