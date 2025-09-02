@@ -64,21 +64,8 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          ICM_BASE_URL: ${{ secrets.LIGHTHOUSE_ICM_BASE_URL }}
         run: |
           set -euo pipefail
-
-          # Probe ICM; bei Fehlern auf mock zurückfallen
-          if [ -n "${ICM_BASE_URL:-}" ]; then
-            echo "Probing ICM_BASE_URL..."
-            if ! curl -fsS --max-time 10 "${ICM_BASE_URL}" >/dev/null; then
-              echo "ICM not reachable (probe failed). Falling back to mock mode."
-              export ICM_BASE_URL=mock
-            fi
-          else
-            echo "No ICM_BASE_URL provided. Using mock mode."
-            export ICM_BASE_URL=mock
-          fi
 
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
