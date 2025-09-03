@@ -64,29 +64,9 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          ICM_BASE_URL: ${{ secrets.ICM_BASE_URL }}
         run: |
           set -euo pipefail
 
-          # Normalize ICM_BASE_URL: trim quotes/whitespace and fix malformed schemes (https:/ -> https://, http:/ -> http://)
-          ICM_BASE_URL="$(node -e "let u=(process.env.ICM_BASE_URL||'').trim(); if((u.startsWith('"')&&u.endsWith('"'))||(u.startsWith('\'' )&&u.endsWith('\''))){u=u.slice(1,-1);} if(/^https:\/[^\/]/.test(u)) u=u.replace(/^https:\/(?!\/)/,'https://'); if(/^http:\/[^\/]/.test(u)) u=u.replace(/^http:\/(?!\/)/,'http://'); process.stdout.write(u)")"
-          export ICM_BASE_URL
-
-          echo "ICM_BASE_URL: $ICM_BASE_URL"
-          npm run serve -- --host 0.0.0.0 &
-          SERVER_PID=$!
-          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
-          echo "Waiting for static asset (/favicon.ico) instead of SSR route ..."
-          for i in {1..240}; do
-            if curl -fsSI http://localhost:4200/favicon.ico >/dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          # Fallback: root als letzter Versuch
-          curl -fsSI http://localhost:4200/favicon.ico >/dev/null || curl -fsS http://localhost:4200/ >/dev/null || { echo "Dev server did not start in time"; exit 1; }
-          # Optional: Zielroute vorwärmen, Fehler ignorieren
-          curl -sS -I http://localhost:4200/compare || true
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true
           rm -rf .lighthouseci
