@@ -64,12 +64,12 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          ICM_BASE_URL: ${{ secrets.LIGHTHOUSE_ICM_BASE_URL }}
+          ICM_BASE_URL: ${{ secrets.ICM_BASE_URL }}
         run: |
           set -euo pipefail
 
-          # Normalize ICM_BASE_URL (fix malformed schemes like https:/ -> https:// or http:/ -> http://)
-          ICM_BASE_URL="$(node -e "let u=process.env.ICM_BASE_URL||''; if(/^https:\/[^\/]/.test(u)) u=u.replace(/^https:\/(?!\/)/,'https://'); if(/^http:\/[^\/]/.test(u)) u=u.replace(/^http:\/(?!\/)/,'http://'); process.stdout.write(u)")"
+          # Normalize ICM_BASE_URL: trim quotes/whitespace and fix malformed schemes (https:/ -> https://, http:/ -> http://)
+          ICM_BASE_URL="$(node -e "let u=(process.env.ICM_BASE_URL||'').trim(); if((u.startsWith('"')&&u.endsWith('"'))||(u.startsWith('\'' )&&u.endsWith('\''))){u=u.slice(1,-1);} if(/^https:\/[^\/]/.test(u)) u=u.replace(/^https:\/(?!\/)/,'https://'); if(/^http:\/[^\/]/.test(u)) u=u.replace(/^http:\/(?!\/)/,'http://'); process.stdout.write(u)")"
           export ICM_BASE_URL
 
           echo "ICM_BASE_URL: $ICM_BASE_URL"
