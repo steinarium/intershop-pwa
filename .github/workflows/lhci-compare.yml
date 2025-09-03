@@ -72,16 +72,16 @@ jobs:
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
           trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
-          echo "Waiting for static asset (manifest) instead of SSR route ..."
+          echo "Waiting for static asset (/favicon.ico) instead of SSR route ..."
           for i in {1..240}; do
-            if curl -fsS http://localhost:4200/manifest.webmanifest >/dev/null; then
+            if curl -fsSI http://localhost:4200/favicon.ico >/dev/null; then
               break
             fi
             sleep 1
           done
-          # Fallback: root darf nicht fehlschlagen
-          curl -fsS http://localhost:4200/manifest.webmanifest >/dev/null || curl -fsS http://localhost:4200/ >/dev/null || { echo "Dev server did not start in time"; exit 1; }
-          # Optional: Zielroute vorwärmen, Fehler ignorieren (vermeidet 503-Abbruch)
+          # Fallback: root als letzter Versuch
+          curl -fsSI http://localhost:4200/favicon.ico >/dev/null || curl -fsS http://localhost:4200/ >/dev/null || { echo "Dev server did not start in time"; exit 1; }
+          # Optional: Zielroute vorwärmen, Fehler ignorieren
           curl -sS -I http://localhost:4200/compare || true
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true

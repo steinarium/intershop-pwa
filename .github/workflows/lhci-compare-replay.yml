@@ -1,8 +1,6 @@
 name: LHCI Compare Replay
 
 on:
-  push:
-    branches: [develop, feat/lighthouse-action]
   workflow_dispatch:
     inputs:
       issue-number:
