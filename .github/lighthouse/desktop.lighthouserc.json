@@ -2,7 +2,9 @@
   "ci": {
     "collect": {
       "numberOfRuns": 1,
-      "staticDistDir": "dist/browser",
+      "startServerCommand": "npx --yes serve -s dist/browser -l 4200",
+      "startServerReadyPattern": "Local:",
+      "startServerReadyTimeout": 180000,
       "url": [
         "http://localhost:4200/home",
         "http://localhost:4200/computers-ctgComputers",
