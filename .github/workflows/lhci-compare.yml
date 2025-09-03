@@ -65,6 +65,9 @@ jobs:
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
           SSR_DISABLE_SERVER_LOCALIZATIONS: 'true'
+          SSR_DISABLE_EXTERNAL_REQUESTS: 'true'
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'
+          LIGHTHOUSE_MODE: 'true'
         run: |
           set -euo pipefail
           npm run serve -- --host 0.0.0.0 &
