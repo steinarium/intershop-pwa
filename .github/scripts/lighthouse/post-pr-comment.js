@@ -25,26 +25,21 @@ async function run() {
   const { Octokit } = require('@octokit/rest');
   const octokit = new Octokit({ auth: token });
 
-  // Resolve repo context from environment variables set by GitHub Actions
-  const repoFull = process.env.GITHUB_REPOSITORY; // e.g. owner/repo
+  const repoFull = process.env.GITHUB_REPOSITORY;
   if (!repoFull) {
     console.error('GITHUB_REPOSITORY is not available.');
     process.exit(1);
   }
   const [owner, repo] = repoFull.split('/');
 
-  // Try to resolve PR number:
   let prNum = '';
-  // 1. From pull_request event payload (via env vars)
   if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
     try {
       const evt = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
       prNum = String(evt.pull_request.number);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
-  // 2. From workflow_dispatch input (no direct env; try GITHUB_EVENT_PATH)
+
   if (!prNum && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
     try {
       const evt = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -53,7 +48,7 @@ async function run() {
       // ignore
     }
   }
-  // 3. From associated PRs of the current commit
+
   if (!prNum) {
     try {
       const sha = process.env.GITHUB_SHA;
@@ -74,7 +69,6 @@ async function run() {
     return;
   }
 
-  // Update existing comment or create a new one
   const issue_number = Number(prNum);
   const marker = '## Lighthouse Comparison';
   try {
@@ -102,4 +96,3 @@ run().catch(err => {
   console.error(err);
   process.exit(1);
 });
-// removed; using peter-evans/create-or-update-comment in workflow instead

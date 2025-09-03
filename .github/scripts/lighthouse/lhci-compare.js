@@ -180,9 +180,9 @@ function fmtDelta(curr, base) {
 function deltaEmojiFrom(curr, base) {
   if (typeof curr !== 'number' || typeof base !== 'number') return '';
   const diff = curr - base;
-  if (diff > 0) return '�';
-  if (diff < 0) return '�';
-  return '⏺';
+  if (diff > 0) return ':arrow_up_small:';
+  if (diff < 0) return ':arrow_down_small:';
+  return ':minus_sign:';
 }
 
 function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
