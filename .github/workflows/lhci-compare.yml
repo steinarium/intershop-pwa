@@ -68,6 +68,10 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Normalize ICM_BASE_URL (fix malformed schemes like https:/ -> https:// or http:/ -> http://)
+          ICM_BASE_URL="$(node -e "let u=process.env.ICM_BASE_URL||''; if(/^https:\/[^\/]/.test(u)) u=u.replace(/^https:\/(?!\/)/,'https://'); if(/^http:\/[^\/]/.test(u)) u=u.replace(/^http:\/(?!\/)/,'http://'); process.stdout.write(u)")"
+          export ICM_BASE_URL
+
           echo "ICM_BASE_URL: $ICM_BASE_URL"
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
