@@ -64,10 +64,8 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          ICM_BASE_URL: ${{ secrets.ICM_BASE_URL }}
         run: |
           set -euo pipefail
-
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
           trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
