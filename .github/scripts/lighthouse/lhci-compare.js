@@ -181,7 +181,7 @@ function deltaEmojiFrom(curr, base) {
   const diff = curr - base;
   if (diff > 0) return '🟢⬆️';
   if (diff < 0) return '🔴⬇️';
-  return ':minus_sign:';
+  return '➖';
 }
 
 function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
