@@ -68,6 +68,13 @@ jobs:
         run: |
           set -euo pipefail
 
+          npm run serve -- --host 0.0.0.0 &
+          SERVER_PID=$!
+          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
+          echo "Waiting for http://localhost:4200/home ..."
+          for i in {1..180}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
+          done
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true
           rm -rf .lighthouseci

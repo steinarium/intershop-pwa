@@ -139,7 +139,6 @@ function collectScoresPerUrl(dir, aggregate = 'median') {
     perUrlAgg.push({ url, cats: aggCats });
   }
 
-  // stable sort by url for consistent output
   perUrlAgg.sort((a, b) => (a.url > b.url ? 1 : a.url < b.url ? -1 : 0));
   return perUrlAgg;
 }
@@ -180,8 +179,8 @@ function fmtDelta(curr, base) {
 function deltaEmojiFrom(curr, base) {
   if (typeof curr !== 'number' || typeof base !== 'number') return '';
   const diff = curr - base;
-  if (diff > 0) return ':arrow_up_small:';
-  if (diff < 0) return ':arrow_down_small:';
+  if (diff > 0) return '🟢⬆️';
+  if (diff < 0) return '🔴⬇️';
   return ':minus_sign:';
 }
 
@@ -189,7 +188,6 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   const baselineLabel = labels?.baseline || 'Baseline';
   const currentLabel = labels?.current || 'Current';
 
-  // index by normalized url for joining
   const mapScores = list => {
     const m = new Map();
     for (const e of list || []) {
