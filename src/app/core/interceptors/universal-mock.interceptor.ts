@@ -13,27 +13,34 @@ export class UniversalMockInterceptor implements HttpInterceptor {
     if (!SSR) {
       console.warn('UniversalMockInterceptor is active for non-server platform');
     }
-    if (!req.url.startsWith('http')) {
-      // eslint-disable-next-line no-console
-      console.log(`loading mock-data for '${req.url}' from file system.`);
-      return new Observable((observer: Observer<HttpResponse<unknown>>) => {
-        let rootPath = process.cwd();
-        if (rootPath && rootPath.indexOf('browser') > 0) {
-          rootPath = process.cwd().split('browser')[0];
-        }
-        const file = join(rootPath, 'browser', req.url);
-        if (!existsSync(file)) {
-          const errString = `mock data file '${file}' not found!`;
-          console.error(errString);
-          observer.error(errString);
-        } else {
-          const content = JSON.parse(readFileSync(file, 'utf8'));
-          observer.next(new HttpResponse<unknown>({ body: content }));
-          observer.complete();
-        }
-      });
-    } else {
+
+    const url = typeof req.url === 'string' ? req.url : '';
+    const isMockAsset =
+      url.startsWith('/assets/mock-data') || url.startsWith('assets/mock-data') || url.startsWith('./assets/mock-data');
+
+    if (!isMockAsset) {
       return next.handle(req);
     }
+
+    // eslint-disable-next-line no-console
+    console.log(`loading mock-data for '${req.url}' from file system.`);
+    return new Observable((observer: Observer<HttpResponse<unknown>>) => {
+      let rootPath = process.cwd();
+      if (rootPath && rootPath.indexOf('browser') > 0) {
+        rootPath = process.cwd().split('browser')[0];
+      }
+
+      const relPath = url.replace(/^\//, '');
+      const file = join(rootPath, 'browser', relPath);
+      if (!existsSync(file)) {
+        const errString = `mock data file '${file}' not found!`;
+        console.error(errString);
+        observer.error(errString);
+      } else {
+        const content = JSON.parse(readFileSync(file, 'utf8'));
+        observer.next(new HttpResponse<unknown>({ body: content }));
+        observer.complete();
+      }
+    });
   }
 }
