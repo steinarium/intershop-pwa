@@ -66,6 +66,7 @@ jobs:
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           set -euo pipefail
+          export DISABLE_MOCK_DATA=true
           npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
           trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
