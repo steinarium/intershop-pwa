@@ -70,6 +70,10 @@ jobs:
           NODE_TLS_REJECT_UNAUTHORIZED: '0'
           LIGHTHOUSE_MODE: 'true'
           SSR_MOCK_RESPONSES: 'true'
+          ICM_BASE_URL: 'http://localhost:4200'
+          MOCK_FAKE_API: 'true'
+          SSR_USE_STUBS: 'true'
+          SSR_CACHE_RESPONSE: 'true'
         run: |
           set -euo pipefail
 
