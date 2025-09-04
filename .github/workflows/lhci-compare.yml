@@ -65,6 +65,12 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          SSR_DISABLE_SERVER_LOCALIZATIONS: 'true'
+          SSR_DISABLE_EXTERNAL_REQUESTS: 'true'
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'
+          LIGHTHOUSE_MODE: 'true'
+          SSR_MOCK_RESPONSES: 'true'
+          ICM_BASE_URL: ${{ secrets.ICM_BASE_URL }}
         run: |
           set -euo pipefail
 
