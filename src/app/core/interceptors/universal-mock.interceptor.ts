@@ -21,7 +21,7 @@ export class UniversalMockInterceptor implements HttpInterceptor {
 
     const isLighthouseTest = process.env.DISABLE_MOCK_DATA === 'true';
 
-    if (isLighthouseTest && url?.includes('blubber')) {
+    if (isLighthouseTest && (url?.includes('blubber') || req.url?.includes('blubber'))) {
       return of(new HttpResponse<unknown>({ body: {} }));
     }
 
