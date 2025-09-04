@@ -2,10 +2,11 @@ import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } fr
 import { Injectable } from '@angular/core';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { Observable, Observer } from 'rxjs';
+import { Observable, Observer, of } from 'rxjs';
 
 /**
  * answers requests to mock-data with file-content in universal mode
+ * and handles special cases for Lighthouse testing
  */
 @Injectable()
 export class UniversalMockInterceptor implements HttpInterceptor {
@@ -17,6 +18,12 @@ export class UniversalMockInterceptor implements HttpInterceptor {
     const url = typeof req.url === 'string' ? req.url : '';
     const isMockAsset =
       url.startsWith('/assets/mock-data') || url.startsWith('assets/mock-data') || url.startsWith('./assets/mock-data');
+
+    const isLighthouseTest = process.env.DISABLE_MOCK_DATA === 'true';
+
+    if (isLighthouseTest && url.includes('blubber')) {
+      return of(new HttpResponse<unknown>({ body: {} }));
+    }
 
     if (!isMockAsset) {
       return next.handle(req);
@@ -33,9 +40,14 @@ export class UniversalMockInterceptor implements HttpInterceptor {
       const relPath = url.replace(/^\//, '');
       const file = join(rootPath, 'browser', relPath);
       if (!existsSync(file)) {
-        const errString = `mock data file '${file}' not found!`;
-        console.error(errString);
-        observer.error(errString);
+        if (isLighthouseTest) {
+          observer.next(new HttpResponse<unknown>({ body: {} }));
+          observer.complete();
+        } else {
+          const errString = `mock data file '${file}' not found!`;
+          console.error(errString);
+          observer.error(errString);
+        }
       } else {
         const content = JSON.parse(readFileSync(file, 'utf8'));
         observer.next(new HttpResponse<unknown>({ body: content }));
