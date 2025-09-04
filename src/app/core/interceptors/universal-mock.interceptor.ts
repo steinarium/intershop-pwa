@@ -15,13 +15,13 @@ export class UniversalMockInterceptor implements HttpInterceptor {
       console.warn('UniversalMockInterceptor is active for non-server platform');
     }
 
-    const url = typeof req.url === 'string' ? req.url : '';
+    const url = req.url && typeof req.url === 'string' ? req.url : '';
     const isMockAsset =
       url.startsWith('/assets/mock-data') || url.startsWith('assets/mock-data') || url.startsWith('./assets/mock-data');
 
     const isLighthouseTest = process.env.DISABLE_MOCK_DATA === 'true';
 
-    if (isLighthouseTest && url.includes('blubber')) {
+    if (isLighthouseTest && url?.includes('blubber')) {
       return of(new HttpResponse<unknown>({ body: {} }));
     }
 
