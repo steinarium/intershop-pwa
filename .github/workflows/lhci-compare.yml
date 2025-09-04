@@ -70,7 +70,6 @@ jobs:
           NODE_TLS_REJECT_UNAUTHORIZED: '0'
           LIGHTHOUSE_MODE: 'true'
           SSR_MOCK_RESPONSES: 'true'
-          ICM_BASE_URL: ${{ secrets.ICM_BASE_URL }}
         run: |
           set -euo pipefail
 
