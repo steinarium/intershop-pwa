@@ -58,7 +58,6 @@ jobs:
       - name: Build
         run: |
           npm run build
-          npm run build:ssr
 
       - name: Run Lighthouse CI (desktop + mobile)
         env:
@@ -68,16 +67,40 @@ jobs:
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           set -euo pipefail
-          npm run serve:ssr -- --host 0.0.0.0 &
+
+          # Start SSR server using ng serve-ssr
+          npm run start:ssr-dev -- --host 0.0.0.0 --port 4200 &
           SERVER_PID=$!
-          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
-          echo "Waiting for http://localhost:4200/home ..."
-          for i in {1..180}; do
-            curl -fsS http://localhost:4200/home >/dev/null 2>&1 && break || sleep 1
+          trap 'echo "Stopping SSR server $SERVER_PID"; kill $SERVER_PID' EXIT
+
+          echo "Waiting for SSR server at http://localhost:4200/home ..."
+          for i in {1..300}; do
+            if curl -fsS http://localhost:4200/home >/dev/null 2>&1; then
+              echo "SSR server is ready after $i seconds"
+              # Additional wait to ensure full SSR initialization
+              sleep 15
+              break
+            fi
+            if [ $i -eq 300 ]; then
+              echo "SSR server failed to start after 300 seconds"
+              exit 1
+            fi
+            echo "Attempt $i/300: Server not ready yet..."
+            sleep 1
           done
+
+          # Verify server is serving SSR content properly
+          if ! curl -fsS http://localhost:4200/home | grep -q "html"; then
+            echo "Server is not serving HTML content properly"
+            exit 1
+          fi
+
+          echo "Running desktop Lighthouse CI..."
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true
           rm -rf .lighthouseci
+
+          echo "Running mobile Lighthouse CI..."
           npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
           mkdir -p current-mobile && cp -r .lighthouseci/* current-mobile/ || true
 
