@@ -56,8 +56,7 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: |
-          npm run build
+        run: npm run build
 
       - name: Run Lighthouse CI (desktop + mobile)
         env:
@@ -65,51 +64,18 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LHCI_BASE_ORIGIN: http://localhost:4200
           LHCI_COLLECT__CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          SSR_DISABLE_SERVER_LOCALIZATIONS: 'true'
-          SSR_DISABLE_EXTERNAL_REQUESTS: 'true'
-          NODE_TLS_REJECT_UNAUTHORIZED: '0'
-          LIGHTHOUSE_MODE: 'true'
-          SSR_MOCK_RESPONSES: 'true'
-          ICM_BASE_URL: 'http://localhost:4200'
-          MOCK_FAKE_API: 'true'
-          SSR_USE_STUBS: 'true'
-          SSR_CACHE_RESPONSE: 'true'
         run: |
           set -euo pipefail
-
-          # Start SSR server using ng serve-ssr
-          npm run start:ssr-dev -- --host 0.0.0.0 --port 4200 &
+          npm run serve -- --host 0.0.0.0 &
           SERVER_PID=$!
-          trap 'echo "Stopping SSR server $SERVER_PID"; kill $SERVER_PID' EXIT
-
-          echo "Waiting for SSR server at http://localhost:4200/home ..."
-          for i in {1..300}; do
-            if curl -fsS http://localhost:4200/home >/dev/null 2>&1; then
-              echo "SSR server is ready after $i seconds"
-              # Additional wait to ensure full SSR initialization
-              sleep 15
-              break
-            fi
-            if [ $i -eq 300 ]; then
-              echo "SSR server failed to start after 300 seconds"
-              exit 1
-            fi
-            echo "Attempt $i/300: Server not ready yet..."
-            sleep 1
+          trap 'echo "Stopping dev server $SERVER_PID"; kill $SERVER_PID' EXIT
+          echo "Waiting for http://localhost:4200/home ..."
+          for i in {1..180}; do
+            curl -fsS http://localhost:4200/home >/dev/null && break || sleep 1
           done
-
-          # Verify server is serving SSR content properly
-          if ! curl -fsS http://localhost:4200/home | grep -q "html"; then
-            echo "Server is not serving HTML content properly"
-            exit 1
-          fi
-
-          echo "Running desktop Lighthouse CI..."
           npx lhci autorun --config=.github/lighthouse/desktop.lighthouserc.json
           mkdir -p current-desktop && cp -r .lighthouseci/* current-desktop/ || true
           rm -rf .lighthouseci
-
-          echo "Running mobile Lighthouse CI..."
           npx lhci autorun --config=.github/lighthouse/mobile.lighthouserc.json
           mkdir -p current-mobile && cp -r .lighthouseci/* current-mobile/ || true
 
