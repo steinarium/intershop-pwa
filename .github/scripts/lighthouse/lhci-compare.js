@@ -206,8 +206,8 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   if (!urls.length) return '';
 
   let md = `### ${title}\n\n`;
-  md += `| Page | Desktop ${baselineLabel} | Desktop ${currentLabel} | Δ Desktop | Mobile ${baselineLabel} | Mobile ${currentLabel} | Δ Mobile |\n`;
-  md += `|---|---:|---:|---:|---:|---:|---:|\n`;
+  md += `| Page | Desktop ${currentLabel} | Δ Desktop | Mobile ${currentLabel} | Δ Mobile |\n`;
+  md += `|---|---:|---:|---:|---:|\n`;
   for (const u of urls) {
     const dBase = dB.get(u);
     const dCurr = dC.get(u);
@@ -215,10 +215,8 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
     const mCurr = mC.get(u);
     const row = [
       pageLabel(u),
-      `${colorEmoji(dBase)} ${fmt(dBase)}`.trim(),
       `${colorEmoji(dCurr)} ${fmt(dCurr)}`.trim(),
       `${deltaEmojiFrom(dCurr, dBase)} ${fmtDelta(dCurr, dBase)}`.trim(),
-      `${colorEmoji(mBase)} ${fmt(mBase)}`.trim(),
       `${colorEmoji(mCurr)} ${fmt(mCurr)}`.trim(),
       `${deltaEmojiFrom(mCurr, mBase)} ${fmtDelta(mCurr, mBase)}`.trim(),
     ];
