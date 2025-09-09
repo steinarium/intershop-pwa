@@ -56,52 +56,6 @@ function collectFilesRec(dir) {
   return out;
 }
 
-function collectScores(dir, aggregate = 'median') {
-  if (!dir || !fs.existsSync(dir)) return {};
-  const files = fs.statSync(dir).isDirectory()
-    ? collectFilesRec(dir)
-    : /^lhr-.*\.json$/i.test(path.basename(dir))
-    ? [dir]
-    : [];
-  if (!files.length) return {};
-
-  const perUrlCatRuns = new Map();
-
-  for (const f of files) {
-    const report = JSON.parse(fs.readFileSync(f, 'utf8'));
-    const url = report.requestedUrl || report.finalDisplayedUrl || report.finalUrl || 'unknown';
-    const cats = report.categories || {};
-    if (!perUrlCatRuns.has(url)) perUrlCatRuns.set(url, {});
-    const catRuns = perUrlCatRuns.get(url);
-
-    for (const [k, v] of Object.entries(cats)) {
-      const score = typeof v.score === 'number' ? v.score * 100 : undefined;
-      if (typeof score === 'number') {
-        catRuns[k] = catRuns[k] || [];
-        catRuns[k].push(score);
-      }
-    }
-  }
-
-  const perUrlAgg = [];
-  for (const [url, catRuns] of perUrlCatRuns.entries()) {
-    const aggCats = {};
-    for (const [k, arr] of Object.entries(catRuns)) {
-      const val = agg(arr, aggregate);
-      if (typeof val === 'number') aggCats[k] = Math.round(val);
-    }
-    perUrlAgg.push({ url, cats: aggCats });
-  }
-
-  const allCatKeys = Array.from(new Set(perUrlAgg.flatMap(e => Object.keys(e.cats))));
-  const global = {};
-  for (const k of allCatKeys) {
-    const values = perUrlAgg.map(e => e.cats[k]).filter(v => typeof v === 'number');
-    if (values.length) global[k] = Math.round(mean(values));
-  }
-  return global;
-}
-
 function collectScoresPerUrl(dir, aggregate = 'median') {
   if (!dir || !fs.existsSync(dir)) return [];
   const files = fs.statSync(dir).isDirectory()
@@ -185,7 +139,6 @@ function deltaEmojiFrom(curr, base) {
 }
 
 function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCurr, labels) {
-  const baselineLabel = labels?.baseline || 'Baseline';
   const currentLabel = labels?.current || 'Current';
 
   const mapScores = list => {
@@ -226,29 +179,6 @@ function renderPerPagePerformanceTable(title, deskBase, deskCurr, mobBase, mobCu
   return md;
 }
 
-function renderTable(title, base, curr) {
-  const order = ['performance', 'accessibility', 'best-practices', 'seo', 'pwa'];
-  const allKeys = Array.from(new Set([...Object.keys(base || {}), ...Object.keys(curr || {})]));
-  const keys = allKeys.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  let md = `### ${title}\n\n| Category | Baseline | Current | Δ |\n|---|---:|---:|---:|\n`;
-  for (const k of keys) {
-    const label =
-      {
-        performance: 'Performance',
-        accessibility: 'Accessibility',
-        'best-practices': 'Best Practices',
-        seo: 'SEO',
-        pwa: 'PWA',
-      }[k] || k;
-    const b = base?.[k] ?? '-';
-    const c = curr?.[k] ?? '-';
-    const d = typeof b === 'number' && typeof c === 'number' ? (c - b >= 0 ? `+${c - b}` : `${c - b}`) : '-';
-    md += `| ${label} | ${b} | ${c} | ${d} |\n`;
-  }
-  md += '\n';
-  return md;
-}
-
 (function main() {
   const args = parseArgs(process.argv.slice(2));
   const paths = {
@@ -260,17 +190,11 @@ function renderTable(title, base, curr) {
   };
   const aggregate = args.aggregate || 'median';
 
-  const baselineDesktop = collectScores(paths.baselineDesktop, aggregate);
-  const currentDesktop = collectScores(paths.currentDesktop, aggregate);
-  const baselineMobile = collectScores(paths.baselineMobile, aggregate);
-  const currentMobile = collectScores(paths.currentMobile, aggregate);
-
   const perUrlBaselineDesktop = collectScoresPerUrl(paths.baselineDesktop, aggregate);
   const perUrlCurrentDesktop = collectScoresPerUrl(paths.currentDesktop, aggregate);
   const perUrlBaselineMobile = collectScoresPerUrl(paths.baselineMobile, aggregate);
   const perUrlCurrentMobile = collectScoresPerUrl(paths.currentMobile, aggregate);
 
-  const has = o => Object.keys(o || {}).length > 0;
   const hasPerUrl = arr => Array.isArray(arr) && arr.length > 0;
 
   let body = '## Lighthouse Comparison\n\n';
