@@ -3,8 +3,6 @@ name: LHCI Compare
 on:
   push:
     branches: [develop, feat/lighthouse-action]
-    branches-ignore:
-      - develop
   pull_request:
     branches: [develop]
   workflow_dispatch:
