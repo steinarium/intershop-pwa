@@ -104,7 +104,7 @@ export const routes: Routes = [
     path: 'cost-centers/import',
     loadChildren: () =>
       import('./cost-center-import/cost-center-import-page.module').then(m => m.CostCenterImportPageModule),
-    canActivate: [redirectFirstToParentGuard, authorizationToggleGuard],
+    canActivate: [redirectFirstToParentGuard],
   },
   {
     path: 'cost-centers/:CostCenterId',

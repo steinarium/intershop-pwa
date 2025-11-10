@@ -1,5 +1,5 @@
-<h1>{{ 'account.costcenter.import.csv.summary.title' | translate }}</h1>
-<p>{{ 'account.costcenter.import.csv.summary.info' | translate }}</p>
+<h1>{{ 'account.costcenter.import.heading' | translate }}</h1>
+<p>{{ 'account.costcenter.import.info' | translate }}</p>
 
 <div class="loading-container" *ngIf="viewModel$ | async as viewModel">
   <ng-container *ngIf="viewModel.importedCostCenters.length > 0; checkLoading">
@@ -12,7 +12,9 @@
           <th data-testing-id="th-costCenter-budget">
             {{ 'account.costcenter.list.header.budgetspent' | translate }}
           </th>
-          <th data-testing-id="th-costCenter-status">{{ 'account.costcenter.list.header.status' | translate }}</th>
+          <th data-testing-id="th-costCenter-status" style="width: 25%; max-width: 25%">
+            {{ 'account.costcenter.list.header.status' | translate }}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -26,7 +28,7 @@
           <td [attr.data-label]="'account.costcenter.list.header.name' | translate">
             {{ importedCostCenter.costCenter.name }}
           </td>
-          <td [attr.data-label]="'account.costcenter.list.header.manager' | translate" class="status-cell">
+          <td [attr.data-label]="'account.costcenter.list.header.manager' | translate">
             {{ importedCostCenter.costCenter.costCenterOwner?.login }}
           </td>
           <td [attr.data-label]="'account.costcenter.list.header.budgetspent' | translate" class="text-nowrap">
@@ -34,7 +36,7 @@
             {{ importedCostCenter.costCenter.budget?.currency }}
             ({{ importedCostCenter.costCenter.budgetPeriod }})
           </td>
-          <td [attr.data-label]="'account.costcenter.list.header.status' | translate" class="status-cell">
+          <td [attr.data-label]="'account.costcenter.list.header.status' | translate">
             <span [ngClass]="importedCostCenter.status === 'Created successfully' ? 'text-success' : 'text-error'">
               {{ importedCostCenter.status }}
             </span>
@@ -52,13 +54,20 @@
           [attr.aria-valuemin]="0"
           [attr.aria-valuemax]="viewModel.totalCostCenters"
         >
-          {{ viewModel.currentProgress }} / {{ viewModel.totalCostCenters }}
-          {{ 'account.costcenter.import.progress.label' | translate }} ({{ viewModel.progressPercentage }}%)
+          {{
+            'account.costcenter.import.progress'
+              | translate
+                : {
+                    processed: viewModel.currentProgress,
+                    total: viewModel.totalCostCenters,
+                    percentage: viewModel.progressPercentage
+                  }
+          }}
         </div>
       </div>
     </div>
     <a [routerLink]="['/account/organization/cost-centers']">
-      {{ 'account.costcenter.import.back.label' | translate }}
+      {{ 'account.costcenter.import.back' | translate }}
     </a>
   </ng-container>
 
@@ -69,6 +78,6 @@
   </ng-template>
 
   <ng-template #emptyMessage>
-    {{ 'account.costcenter.import.csv.summary.empty' | translate }}
+    {{ 'account.costcenter.import.empty' | translate }}
   </ng-template>
 </div>

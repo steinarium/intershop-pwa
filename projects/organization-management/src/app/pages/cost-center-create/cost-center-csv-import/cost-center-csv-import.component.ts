@@ -2,24 +2,21 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnIn
 import { FormBuilder, FormGroup } from '@angular/forms';
 
 import { CostCenterBase } from 'ish-core/models/cost-center/cost-center.model';
-import { CsvImportHelper } from 'ish-core/models/csv-import/csv-import.helper';
-import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
+import { CsvImportData, CsvImportHandler, CsvImportStatus } from 'ish-core/utils/csv/csv.import-handler';
 
 import { OrganizationManagementFacade } from '../../../facades/organization-management.facade';
 
 @Component({
   selector: 'ish-cost-center-csv-import',
   templateUrl: './cost-center-csv-import.component.html',
-  providers: [CsvImportHelper],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CostCenterCsvImportComponent implements OnInit {
   csvForm: FormGroup;
   parsedCostCenters: CostCenterBase[];
+  status: CsvImportStatus = 'Default';
 
   @ViewChild('fileInput', { static: false }) fileInput: ElementRef<HTMLInputElement>;
-
-  status: 'Default' | 'InvalidFormat' | 'InvalidHeader' | 'ValidFormat' = 'Default';
 
   costCenterHeaders: string[] = [
     'costCenterId',
@@ -34,7 +31,6 @@ export class CostCenterCsvImportComponent implements OnInit {
   constructor(
     private organizationManagementFacade: OrganizationManagementFacade,
     private fb: FormBuilder,
-    private csvImportHelper: CsvImportHelper,
     private cdRef: ChangeDetectorRef
   ) {}
 
@@ -47,11 +43,10 @@ export class CostCenterCsvImportComponent implements OnInit {
 
   onFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    this.csvImportHelper
-      .processCsvFileChange(input.files[0], this.costCenterHeaders)
+    CsvImportHandler.processCsvFile(input.files[0], this.costCenterHeaders)
       .then(fileContent => {
-        this.parseCsvData(fileContent as CsvData);
-        this.status = 'ValidFormat';
+        this.parseCsvData(fileContent);
+        this.status = 'Valid';
         this.cdRef.markForCheck();
       })
       .catch(error => {
@@ -60,7 +55,7 @@ export class CostCenterCsvImportComponent implements OnInit {
       });
   }
 
-  parseCsvData(csvData: CsvData) {
+  parseCsvData(csvData: CsvImportData) {
     if (!csvData) {
       this.parsedCostCenters = [];
       return;
@@ -120,10 +115,10 @@ export class CostCenterCsvImportComponent implements OnInit {
       return;
     }
 
-    this.organizationManagementFacade.addCostCenterFromCSV(this.parsedCostCenters);
+    this.organizationManagementFacade.addCostCentersFromCSV(this.parsedCostCenters);
   }
 
   get isCsvDisabled() {
-    return this.status !== 'ValidFormat' && this.status !== 'Default';
+    return this.status !== 'Valid' && this.status !== 'Default';
   }
 }

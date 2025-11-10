@@ -70,7 +70,7 @@ export class OrganizationManagementBreadcrumbService {
         } else if (path.endsWith('cost-centers/import')) {
           return of([
             { key: 'account.organization.cost_center_management', link: `${prefix}/cost-centers` },
-            { key: 'account.organization.cost_center_management.cost_center_import' },
+            { key: 'account.costcenter.import.breadcrumb' },
           ]);
         } else if (/cost-centers\/:CostCenterId(\/(edit|buyers))?$/.test(path)) {
           return this.organizationManagementFacade.selectedCostCenter$.pipe(

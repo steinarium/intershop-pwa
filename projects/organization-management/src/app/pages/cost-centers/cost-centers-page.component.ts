@@ -29,7 +29,6 @@ export class CostCentersPageComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private pageNumberSubject = new BehaviorSubject<number>(1);
   pageNumber$ = this.pageNumberSubject.asObservable();
-  csvData$: Observable<CostCenter[]>;
 
   columnsToDisplay: CostCenterColumnsType[] = [
     'costCenterId',

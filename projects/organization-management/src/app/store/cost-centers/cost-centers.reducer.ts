@@ -28,7 +28,7 @@ import {
   loadCostCenters,
   loadCostCentersFail,
   loadCostCentersSuccess,
-  setUserImportTotal,
+  setCostCentersImportTotal,
   updateCostCenter,
   updateCostCenterBuyer,
   updateCostCenterBuyerFail,
@@ -146,7 +146,7 @@ export const costCentersReducer = createReducer(
     })
   ),
   on(
-    setUserImportTotal,
+    setCostCentersImportTotal,
     (state, action): CostCentersState => ({
       ...state,
       totalCostCentersToImport: action.payload.totalCostCenters,

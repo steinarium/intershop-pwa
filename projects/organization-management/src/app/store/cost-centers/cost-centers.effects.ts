@@ -34,7 +34,7 @@ import {
   loadCostCenters,
   loadCostCentersFail,
   loadCostCentersSuccess,
-  setUserImportTotal,
+  setCostCentersImportTotal,
   updateCostCenter,
   updateCostCenterBuyer,
   updateCostCenterBuyerFail,
@@ -125,7 +125,7 @@ export class CostCentersEffects {
               return of(addCostCentersFromCSVComplete());
             }
 
-            setUserImportTotal({ totalCostCenters });
+            setCostCentersImportTotal({ totalCostCenters });
 
             return from(costCenters).pipe(
               concatMap(costCenter =>

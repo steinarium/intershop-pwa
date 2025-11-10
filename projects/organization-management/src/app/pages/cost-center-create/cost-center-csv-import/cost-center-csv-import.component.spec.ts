@@ -101,14 +101,14 @@ describe('Cost Center Csv Import Component', () => {
 
     component.submitCostCenters();
 
-    verify(organizationManagementFacadeMock.addCostCenterFromCSV(component.parsedCostCenters)).once();
+    verify(organizationManagementFacadeMock.addCostCentersFromCSV(component.parsedCostCenters)).once();
   });
 
   it('should not call addCostCenterFromCSV when csvData is empty', () => {
     component.parsedCostCenters = [];
     component.submitCostCenters();
 
-    verify(organizationManagementFacadeMock.addCostCenterFromCSV(component.parsedCostCenters)).never();
+    verify(organizationManagementFacadeMock.addCostCentersFromCSV(component.parsedCostCenters)).never();
   });
 
   it('should reset the csv data', () => {

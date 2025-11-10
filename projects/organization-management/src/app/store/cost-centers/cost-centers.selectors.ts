@@ -26,4 +26,4 @@ export const getSelectedCostCenter = createSelector(
 
 export const getCostCenterImportResults = createSelector(getCostCentersState, state => state.importResults);
 
-export const getTotalUsersToImport = createSelector(getCostCentersState, state => state.totalCostCentersToImport);
+export const getTotalCostCentersToImport = createSelector(getCostCentersState, state => state.totalCostCentersToImport);
