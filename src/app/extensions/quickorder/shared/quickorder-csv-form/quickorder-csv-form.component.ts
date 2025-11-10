@@ -1,95 +1,95 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 import { ShoppingFacade } from 'ish-core/facades/shopping.facade';
+import { CsvImportHelper } from 'ish-core/models/csv-import/csv-import.helper';
+import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
 import { SkuQuantityType } from 'ish-core/models/product/product.model';
-
-declare type CsvStatusType = 'Default' | 'ValidFormat' | 'InvalidFormat' | 'IncorrectInput';
 
 @Component({
   selector: 'ish-quickorder-csv-form',
   templateUrl: './quickorder-csv-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [CsvImportHelper],
 })
 export class QuickorderCsvFormComponent implements OnInit {
-  csvForm: FormGroup;
+  @ViewChild('fileInput') fileInput: ElementRef<HTMLInputElement>;
+
   private productsFromCsv: SkuQuantityType[] = [];
-  status: CsvStatusType;
+  csvForm: FormGroup;
 
-  constructor(private qf: FormBuilder, private cdRef: ChangeDetectorRef, private shoppingFacade: ShoppingFacade) {}
+  quickOrderHeaders: string[] = ['Product ID', 'Quantity'];
 
-  ngOnInit() {
-    this.csvForm = this.qf.group({
-      csvFile: ['', Validators.required],
+  status: 'Default' | 'InvalidFormat' | 'InvalidHeader' | 'ValidFormat' = 'Default';
+
+  constructor(
+    private shoppingFacade: ShoppingFacade,
+    private csvImportHelper: CsvImportHelper,
+    private cdRef: ChangeDetectorRef,
+    private fb: FormBuilder
+  ) {}
+
+  ngOnInit(): void {
+    this.productsFromCsv = [];
+    this.csvForm = this.fb.group({
+      csvFile: [undefined],
     });
-
-    this.status = 'Default';
   }
 
-  uploadListener(target: EventTarget): void {
-    const files = (target as HTMLInputElement).files;
-    this.status = 'Default';
-
-    if (this.isValidCSVFile(files[0])) {
-      const reader = new FileReader();
-      reader.readAsText(files[0]);
-
-      reader.onload = () => {
-        const csvData = reader.result;
-        const csvRecordsArray = (csvData as string).split(/\r\n|\n/);
-        this.productsFromCsv = this.getDataRecordsArrayFromCSVFile(csvRecordsArray);
-      };
-
-      reader.onloadend = () => {
-        this.status =
-          this.productsFromCsv.filter(p => p.sku !== '' && p.quantity !== undefined).length !== 0
-            ? 'ValidFormat'
-            : 'IncorrectInput';
-
-        this.cdRef.markForCheck();
-      };
-    } else {
-      this.status = 'InvalidFormat';
-    }
-  }
-
-  private isValidCSVFile(file: File) {
-    return file.name.endsWith('.csv');
-  }
-
-  private getDataRecordsArrayFromCSVFile(csvRecordsArray: string[]): SkuQuantityType[] {
+  parseCsvData(csvData: CsvData) {
     try {
-      return csvRecordsArray
-        .filter(r => !!r)
-        .map(record => record.split(/[,;]/))
-        .map(record => ({
-          sku: record[0].trim(),
-          quantity: +record[1].trim(),
+      const records = csvData.data.map(line => line.split(',')).filter(columns => columns.length >= 2);
+      this.productsFromCsv = records
+        .map(columns => ({
+          sku: columns[0].trim(),
+          quantity: +columns[1].trim(),
         }))
-        .filter(record => !isNaN(record.quantity));
+        .filter(record => record.sku && !isNaN(record.quantity));
     } catch (error) {
-      this.status = 'IncorrectInput';
-      return [];
+      this.status = 'InvalidFormat';
+      this.productsFromCsv = [];
     }
+  }
+
+  onFileChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.csvImportHelper
+      .processCsvFileChange(input.files[0], this.quickOrderHeaders)
+      .then(fileContent => {
+        this.parseCsvData(fileContent as CsvData);
+        this.status = 'ValidFormat';
+        this.cdRef.markForCheck();
+      })
+      .catch(error => {
+        this.status = error;
+        this.cdRef.markForCheck();
+      });
   }
 
   addCsvToCart() {
-    if (this.status === 'ValidFormat') {
-      if (this.productsFromCsv.length > 0) {
-        this.productsFromCsv.forEach(product => {
-          this.shoppingFacade.addProductToBasket(product.sku, product.quantity);
-        });
-      }
-      this.resetCsvProductArray();
+    if (this.productsFromCsv.length > 0) {
+      this.productsFromCsv.forEach(product => {
+        this.shoppingFacade.addProductToBasket(product.sku, product.quantity);
+      });
+    }
+    this.resetInput();
+  }
+
+  resetInput() {
+    this.productsFromCsv = [];
+    this.status = 'Default';
+    this.csvForm.reset();
+
+    if (this.fileInput) {
+      this.fileInput.nativeElement.value = '';
     }
   }
 
-  resetCsvProductArray() {
-    this.productsFromCsv = [];
-    this.status = 'Default';
+  get isCsvDisabled() {
+    return this.status !== 'ValidFormat' && this.status !== 'Default';
   }
 
-  get isCsvDisabled() {
-    return this.status !== 'ValidFormat';
+  get parsedProducts(): SkuQuantityType[] {
+    return this.productsFromCsv;
   }
 }

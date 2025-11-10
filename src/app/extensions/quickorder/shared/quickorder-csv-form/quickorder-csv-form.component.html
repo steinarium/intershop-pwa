@@ -9,16 +9,18 @@
     >
       <div class="form-group section">
         <input
+          #fileInput
           type="file"
           name="csvFile"
           id="CSVFile"
           size="35"
+          class="form-control"
           accept=".csv"
-          (change)="uploadListener($event.target)"
+          (change)="onFileChange($event)"
           [attr.aria-label]="'quickorder.page.csv.file.upload.aria_label' | translate"
         />
         <div [ngSwitch]="status">
-          <small *ngSwitchCase="'IncorrectInput'" class="has-error"
+          <small *ngSwitchCase="'InvalidHeader'" class="has-error"
             ><span class="validation-message">{{ 'quickorder.page.csv.file.invalid.input' | translate }}</span></small
           >
           <small *ngSwitchCase="'InvalidFormat'" class="has-error"
@@ -31,17 +33,19 @@
         </div>
         <small
           class="form-text"
-          [innerHTML]="'quickorder.page.csv.sample' | translate : { '0': 'assets/sample-data/quickorder.csv' }"
+          [innerHTML]="'csv.file.sample' | translate : { '0': 'assets/sample-data/quickorder.csv' }"
         ></small>
       </div>
       <div>
         <button type="submit" class="btn btn-primary" name="addToCartCSV" [disabled]="isCsvDisabled">
           {{ 'quickorder.page.add.cart' | translate }}
         </button>
-        <button type="reset" class="btn btn-link" name="reset" (click)="resetCsvProductArray()">
-          {{ 'quickorder.page.csv.reset.form' | translate }}
+        <button type="reset" class="btn btn-link" name="reset" (click)="resetInput()">
+          {{ 'csv.reset.button.label' | translate }}
         </button>
       </div>
     </form>
   </div>
 </div>
+
+<!-- [attr.aria-label]="'quickorder.page.csv.form.label' | translate" -->
