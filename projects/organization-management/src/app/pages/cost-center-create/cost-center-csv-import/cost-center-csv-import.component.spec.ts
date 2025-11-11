@@ -4,7 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { instance, mock, verify } from 'ts-mockito';
 
 import { CostCenterBase } from 'ish-core/models/cost-center/cost-center.model';
-import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
+import { CsvImportData } from 'ish-core/utils/csv/csv.import-handler';
 
 import { OrganizationManagementFacade } from '../../../facades/organization-management.facade';
 
@@ -61,7 +61,7 @@ describe('Cost Center Csv Import Component', () => {
   });
 
   it('should parse CSV correctly', () => {
-    const csvParsedEvent: CsvData = {
+    const csvParsedEvent: CsvImportData = {
       headers: ['costCenterId', 'name', 'budgetValue', 'budgetCurrency', 'costCenterOwnerLogin', 'active'],
       data: ['123,Test Center,1000,USD,owner,true'],
     };
@@ -81,7 +81,7 @@ describe('Cost Center Csv Import Component', () => {
   });
 
   it('should handle empty CSV', () => {
-    const csvParsedEvent: CsvData = {
+    const csvParsedEvent: CsvImportData = {
       headers: ['costCenterId', 'name', 'budgetValue', 'budgetCurrency', 'costCenterOwnerLogin', 'active'],
       data: [''],
     };
