@@ -5,7 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { anyNumber, anyString, instance, mock, verify } from 'ts-mockito';
 
 import { ShoppingFacade } from 'ish-core/facades/shopping.facade';
-import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
+import { CsvImportData } from 'ish-core/utils/csv/csv.import-handler';
 
 import { QuickorderCsvFormComponent } from './quickorder-csv-form.component';
 
@@ -57,7 +57,7 @@ describe('Quickorder Csv Form Component', () => {
   });
 
   it('should handle empty csv', () => {
-    const csvData: CsvData = {
+    const csvData: CsvImportData = {
       headers: ['Product ID', 'Quantity'],
       data: [''],
     };
@@ -70,7 +70,7 @@ describe('Quickorder Csv Form Component', () => {
   it('should call addProductToBasket on submit', () => {
     fixture.detectChanges();
 
-    const csvData: CsvData = {
+    const csvData: CsvImportData = {
       headers: ['Product ID', 'Quantity'],
       data: ['12345,10'],
     };
@@ -84,7 +84,7 @@ describe('Quickorder Csv Form Component', () => {
   it('should not call addroductToBasket when parsedProducts is empty on submit', () => {
     fixture.detectChanges();
 
-    const csvData: CsvData = {
+    const csvData: CsvImportData = {
       headers: ['Product ID', 'Quantity'],
       data: [''],
     };
@@ -96,7 +96,7 @@ describe('Quickorder Csv Form Component', () => {
   });
 
   it('should reset CSV product array and fileInput', () => {
-    const csvData: CsvData = {
+    const csvData: CsvImportData = {
       headers: ['Product ID', 'Quantity'],
       data: ['12345,10', '67890,5'],
     };
