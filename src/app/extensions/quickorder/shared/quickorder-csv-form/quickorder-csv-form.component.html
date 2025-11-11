@@ -23,17 +23,20 @@
           <small *ngSwitchCase="'InvalidHeader'" class="has-error"
             ><span class="validation-message">{{ 'quickorder.page.csv.file.invalid.input' | translate }}</span></small
           >
+          <small *ngSwitchCase="'InvalidData'" class="has-error"
+            ><span class="validation-message">{{ 'quickorder.page.csv.file.invalid.input' | translate }}</span></small
+          >
           <small *ngSwitchCase="'InvalidFormat'" class="has-error"
             ><span class="validation-message">{{ 'quickorder.page.csv.file.invalid.format' | translate }}</span></small
           >
-          <small *ngSwitchCase="'ValidFormat'" class="has-success"
+          <small *ngSwitchCase="'Valid'" class="has-success"
             ><span class="validation-message">{{ 'quickorder.page.csv.file.uploaded' | translate }}</span></small
           >
           <small *ngSwitchDefault></small>
         </div>
         <small
           class="form-text"
-          [innerHTML]="'csv.file.sample' | translate : { '0': 'assets/sample-data/quickorder.csv' }"
+          [innerHTML]="'quickorder.page.csv.sample' | translate : { '0': 'assets/sample-data/quickorder.csv' }"
         ></small>
       </div>
       <div>
@@ -41,11 +44,9 @@
           {{ 'quickorder.page.add.cart' | translate }}
         </button>
         <button type="reset" class="btn btn-link" name="reset" (click)="resetInput()">
-          {{ 'csv.reset.button.label' | translate }}
+          {{ 'quickorder.page.csv.reset.form' | translate }}
         </button>
       </div>
     </form>
   </div>
 </div>
-
-<!-- [attr.aria-label]="'quickorder.page.csv.form.label' | translate" -->

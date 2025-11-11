@@ -2,32 +2,24 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnIn
 import { FormBuilder, FormGroup } from '@angular/forms';
 
 import { ShoppingFacade } from 'ish-core/facades/shopping.facade';
-import { CsvImportHelper } from 'ish-core/models/csv-import/csv-import.helper';
-import { CsvData } from 'ish-core/models/csv-import/csv-import.model';
 import { SkuQuantityType } from 'ish-core/models/product/product.model';
+import { CsvImportData, CsvImportHandler, CsvImportStatus } from 'ish-core/utils/csv/csv.import-handler';
 
 @Component({
   selector: 'ish-quickorder-csv-form',
   templateUrl: './quickorder-csv-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [CsvImportHelper],
 })
 export class QuickorderCsvFormComponent implements OnInit {
   @ViewChild('fileInput') fileInput: ElementRef<HTMLInputElement>;
 
   private productsFromCsv: SkuQuantityType[] = [];
   csvForm: FormGroup;
+  status: CsvImportStatus = 'Default';
 
   quickOrderHeaders: string[] = ['Product ID', 'Quantity'];
 
-  status: 'Default' | 'InvalidFormat' | 'InvalidHeader' | 'ValidFormat' = 'Default';
-
-  constructor(
-    private shoppingFacade: ShoppingFacade,
-    private csvImportHelper: CsvImportHelper,
-    private cdRef: ChangeDetectorRef,
-    private fb: FormBuilder
-  ) {}
+  constructor(private shoppingFacade: ShoppingFacade, private cdRef: ChangeDetectorRef, private fb: FormBuilder) {}
 
   ngOnInit(): void {
     this.productsFromCsv = [];
@@ -36,28 +28,27 @@ export class QuickorderCsvFormComponent implements OnInit {
     });
   }
 
-  parseCsvData(csvData: CsvData) {
+  parseCsvData(csvData: CsvImportData) {
     try {
-      const records = csvData.data.map(line => line.split(',')).filter(columns => columns.length >= 2);
-      this.productsFromCsv = records
+      this.productsFromCsv = csvData.data
+        .map(line => line.split(','))
         .map(columns => ({
           sku: columns[0].trim(),
           quantity: +columns[1].trim(),
         }))
         .filter(record => record.sku && !isNaN(record.quantity));
+      this.status = 'Valid';
     } catch (error) {
-      this.status = 'InvalidFormat';
+      this.status = 'InvalidData';
       this.productsFromCsv = [];
     }
   }
 
   onFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    this.csvImportHelper
-      .processCsvFileChange(input.files[0], this.quickOrderHeaders)
+    CsvImportHandler.processCsvFile(input.files[0], this.quickOrderHeaders)
       .then(fileContent => {
-        this.parseCsvData(fileContent as CsvData);
-        this.status = 'ValidFormat';
+        this.parseCsvData(fileContent);
         this.cdRef.markForCheck();
       })
       .catch(error => {
@@ -86,7 +77,7 @@ export class QuickorderCsvFormComponent implements OnInit {
   }
 
   get isCsvDisabled() {
-    return this.status !== 'ValidFormat' && this.status !== 'Default';
+    return this.status !== 'Valid' && this.status !== 'Default';
   }
 
   get parsedProducts(): SkuQuantityType[] {
