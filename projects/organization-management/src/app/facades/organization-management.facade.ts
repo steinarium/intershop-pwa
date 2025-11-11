@@ -22,13 +22,16 @@ import {
 import {
   addCostCenter,
   addCostCenterBuyers,
+  addCostCentersFromCSV,
   deleteCostCenter,
   deleteCostCenterBuyer,
+  getCostCenterImportResults,
   getCostCenters,
   getCostCentersError,
   getCostCentersLoading,
   getCostCentersPagingInfo,
   getSelectedCostCenter,
+  getTotalCostCentersToImport,
   loadCostCenters,
   updateCostCenter,
   updateCostCenterBuyer,
@@ -70,6 +73,10 @@ export class OrganizationManagementFacade {
   costCentersLoading$ = this.store.pipe(select(getCostCentersLoading));
   selectedCostCenter$ = this.store.pipe(select(getSelectedCostCenter));
   costCentersPagingInfo$ = this.store.pipe(select(getCostCentersPagingInfo));
+  importedCostCenters$: Observable<{ costCenter: CostCenterBase; status: string }[]> = this.store.pipe(
+    select(getCostCenterImportResults)
+  );
+  totalCostCentersToImport$ = this.store.pipe(select(getTotalCostCentersToImport));
 
   /**
    * user methods
@@ -194,6 +201,14 @@ export class OrganizationManagementFacade {
     this.store.dispatch(
       addCostCenter({
         costCenter,
+      })
+    );
+  }
+
+  addCostCentersFromCSV(costCenters: CostCenterBase[]) {
+    this.store.dispatch(
+      addCostCentersFromCSV({
+        costCenters,
       })
     );
   }
