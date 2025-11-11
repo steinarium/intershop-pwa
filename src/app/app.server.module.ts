@@ -1,5 +1,5 @@
 import { HTTP_INTERCEPTORS, HttpErrorResponse, provideHttpClient, withFetch } from '@angular/common/http';
-import { ErrorHandler, NgModule, TransferState } from '@angular/core';
+import { APP_INITIALIZER, ErrorHandler, NgModule, TransferState } from '@angular/core';
 import { ServerModule } from '@angular/platform-server';
 import { META_REDUCERS } from '@ngrx/store';
 
@@ -15,6 +15,7 @@ import { environment } from '../environments/environment';
 
 import { AppComponent } from './app.component';
 import { AppModule } from './app.module';
+import { SeoService } from './extensions/seo/services/seo/seo.service';
 
 class UniversalErrorHandler implements ErrorHandler {
   handleError(error: unknown): void {
@@ -35,6 +36,10 @@ class UniversalErrorHandler implements ErrorHandler {
   }
 }
 
+export function setCanonicalFactory(seoService: SeoService) {
+  return () => seoService.resolveAndSetCanonicalUrl();
+}
+
 const providers = [
   // Conditionally add provideHttpClient(withFetch()) based on environment variable
   ...(/on|1|true|yes/.test(process.env.ALLOW_H2?.toLowerCase()) ? [provideHttpClient(withFetch())] : []),
@@ -46,6 +51,12 @@ const providers = [
   { provide: META_REDUCERS, useValue: configurationMeta, multi: true },
   // disable data retention for SSR
   { provide: DATA_RETENTION_POLICY, useValue: {} },
+  {
+    provide: APP_INITIALIZER,
+    useFactory: setCanonicalFactory,
+    deps: [SeoService],
+    multi: true,
+  },
 ];
 
 @NgModule({
